@@ -34,8 +34,11 @@ Data flow: NEOC dataset (`https://www.naz.ch/shared/DAY/dataset_<lang>.js`, fall
 3. **Async only**, HTTP only through the injected HA session (`async_get_clientsession`). No
    `requests`, no blocking I/O, no `hass.data[DOMAIN]` – use `entry.runtime_data`.
 4. **Strict typing.** `mypy` in strict mode must pass with zero errors.
-5. **No HA imports in `nadamch`.** Client changes go to the `nadamch` repository and need a
-   release before the `requirements` pin in `manifest.json` is bumped.
+5. **No HA imports in `nadamch`.** Client changes go to the `nadamch` repository. Until it is on
+   PyPI, `manifest.json` pins a commit archive
+   (`https://github.com/vistalba/nadamch/archive/<sha>.zip#nadamch==<version>`; use the archive,
+   not `git+`, because the repo uses SHA-256 objects which uv cannot fetch). Update the same SHA
+   in `requirements_test.txt`. After the PyPI release switch both to `nadamch==<version>`.
 6. **Timestamps** via `homeassistant.util.dt`; attributes must be JSON-serialisable (dates as ISO
    strings).
 7. **German texts use Swiss spelling** – never `ß`, always `ss`.

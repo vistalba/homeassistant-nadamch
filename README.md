@@ -83,7 +83,9 @@ Requirements: Home Assistant **2025.8** or newer and outbound HTTPS access to `w
    configuration directory, so that `config/custom_components/nadam_ch/manifest.json` exists.
 3. Restart Home Assistant.
 
-Home Assistant installs the Python dependency `nadamch` automatically on first setup.
+Home Assistant installs the Python dependency `nadamch` automatically on first setup. Until
+`nadamch` is published on PyPI, `manifest.json` installs it directly from a pinned commit archive
+of [github.com/vistalba/nadamch](https://github.com/vistalba/nadamch).
 
 ## Configuration
 

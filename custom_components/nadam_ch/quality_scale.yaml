@@ -8,7 +8,7 @@ rules:
   common-modules: done  # coordinator.py, entity.py, helpers.py.
   config-flow-test-coverage: done
   config-flow: done
-  dependency-transparency: done  # nadamch is published on PyPI from github.com/vistalba/nadamch.
+  dependency-transparency: done  # nadamch: open source at github.com/vistalba/nadamch, CI-built, PyPI publish workflow.
   docs-actions:
     status: exempt
     comment: The integration does not register any actions.
