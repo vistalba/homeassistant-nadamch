@@ -1,0 +1,108 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Seleziona le stazioni NADAM",
+        "description": "La stazione più vicina alla posizione del tuo Home Assistant è stata preselezionata: **{nearest}**. Puoi selezionare una, più o tutte le {count} stazioni NADAM.",
+        "data": {
+          "stations": "Stazioni"
+        },
+        "data_description": {
+          "stations": "Stazioni NADAM ordinate per distanza dalla tua abitazione."
+        }
+      },
+      "reconfigure": {
+        "title": "Modifica le stazioni NADAM",
+        "description": "Aggiungi o rimuovi stazioni. Attualmente sono pubblicate {count} stazioni NADAM.",
+        "data": {
+          "stations": "Stazioni"
+        },
+        "data_description": {
+          "stations": "Stazioni NADAM ordinate per distanza dalla tua abitazione."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Impossibile connettersi al sito della Centrale nazionale d'allarme (CENAL).",
+      "invalid_response": "I dati della CENAL non hanno potuto essere interpretati.",
+      "unknown": "Errore imprevisto.",
+      "no_stations": "Seleziona almeno una stazione."
+    },
+    "abort": {
+      "single_instance_allowed": "NADAM Svizzera è già configurato. Usa le opzioni per aggiungere altre stazioni.",
+      "reconfigure_successful": "La riconfigurazione è avvenuta con successo."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opzioni NADAM Svizzera",
+        "description": "Aggiungi o rimuovi stazioni e imposta la soglia d'allarme dei sensori binari.",
+        "data": {
+          "stations": "Stazioni",
+          "threshold": "Soglia d'allarme"
+        },
+        "data_description": {
+          "stations": "Stazioni NADAM ordinate per distanza dalla tua abitazione.",
+          "threshold": "Il sensore di soglia si attiva quando la media giornaliera dell'intensità di dose supera questo valore (predefinito 1000 nSv/h)."
+        }
+      }
+    },
+    "error": {
+      "no_stations": "Seleziona almeno una stazione."
+    },
+    "abort": {
+      "cannot_connect": "Impossibile connettersi al sito della Centrale nazionale d'allarme (CENAL).",
+      "invalid_response": "I dati della CENAL non hanno potuto essere interpretati.",
+      "unknown": "Errore imprevisto."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "threshold_exceeded": {
+        "name": "Soglia superata",
+        "state_attributes": {
+          "threshold": {
+            "name": "Soglia d'allarme"
+          }
+        }
+      }
+    },
+    "sensor": {
+      "dose_rate": {
+        "name": "Intensità di dose ambientale",
+        "state_attributes": {
+          "canton": {
+            "name": "Cantone"
+          },
+          "distance_km": {
+            "name": "Distanza"
+          },
+          "level": {
+            "name": "Livello CENAL"
+          },
+          "measured_at": {
+            "name": "Data di misurazione"
+          },
+          "station_id": {
+            "name": "ID della stazione"
+          }
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "Impossibile connettersi al sito della CENAL: {error}"
+    },
+    "invalid_response": {
+      "message": "I dati della CENAL non hanno potuto essere interpretati: {error}"
+    }
+  },
+  "issues": {
+    "station_missing": {
+      "title": "La stazione NADAM {station} non è più pubblicata",
+      "description": "La stazione selezionata {station} manca nei valori medi giornalieri attuali della CENAL, pertanto le sue entità non sono disponibili. Se la stazione non ritorna, rimuovila nelle opzioni dell'integrazione."
+    }
+  }
+}

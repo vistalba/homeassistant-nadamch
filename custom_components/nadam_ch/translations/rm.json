@@ -1,0 +1,108 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Tscherna las staziuns NADAM",
+        "description": "La staziun la pli datiers da la posiziun da tes Home Assistant è vegnida preselecziunada: **{nearest}**. Ti pos tscherner ina, pliras u tut las {count} staziuns NADAM.",
+        "data": {
+          "stations": "Staziuns"
+        },
+        "data_description": {
+          "stations": "Staziuns NADAM, zavradas tenor la distanza da tia chasa."
+        }
+      },
+      "reconfigure": {
+        "title": "Midar las staziuns NADAM",
+        "description": "Agiuntar u allontanar staziuns. Actualmain vegnan publitgadas {count} staziuns NADAM.",
+        "data": {
+          "stations": "Staziuns"
+        },
+        "data_description": {
+          "stations": "Staziuns NADAM, zavradas tenor la distanza da tia chasa."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Impussibel da connectar cun la pagina d'internet da la Centrala naziunala d'alarm (NAZ).",
+      "invalid_response": "Las datas da la NAZ n'han betg pudì vegnir interpretadas.",
+      "unknown": "Errur nunspetgada.",
+      "no_stations": "Tscherna almain ina staziun."
+    },
+    "abort": {
+      "single_instance_allowed": "NADAM Svizra è gia configurà. Utilisescha las opziuns per agiuntar ulteriuras staziuns.",
+      "reconfigure_successful": "La reconfiguraziun è reussida."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opziuns NADAM Svizra",
+        "description": "Agiuntar u allontanar staziuns e fixar la limita d'alarm dals sensurs binars.",
+        "data": {
+          "stations": "Staziuns",
+          "threshold": "Limita d'alarm"
+        },
+        "data_description": {
+          "stations": "Staziuns NADAM, zavradas tenor la distanza da tia chasa.",
+          "threshold": "Il sensur da limita s'activescha, sche la media dal di da la rata da dosa è sur questa valur (standard 1000 nSv/h)."
+        }
+      }
+    },
+    "error": {
+      "no_stations": "Tscherna almain ina staziun."
+    },
+    "abort": {
+      "cannot_connect": "Impussibel da connectar cun la pagina d'internet da la Centrala naziunala d'alarm (NAZ).",
+      "invalid_response": "Las datas da la NAZ n'han betg pudì vegnir interpretadas.",
+      "unknown": "Errur nunspetgada."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "threshold_exceeded": {
+        "name": "Limita surpassada",
+        "state_attributes": {
+          "threshold": {
+            "name": "Limita d'alarm"
+          }
+        }
+      }
+    },
+    "sensor": {
+      "dose_rate": {
+        "name": "Rata da dosa ambientala",
+        "state_attributes": {
+          "canton": {
+            "name": "Chantun"
+          },
+          "distance_km": {
+            "name": "Distanza"
+          },
+          "level": {
+            "name": "Nivel NAZ"
+          },
+          "measured_at": {
+            "name": "Data da la mesiraziun"
+          },
+          "station_id": {
+            "name": "ID da la staziun"
+          }
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "Impussibel da connectar cun la pagina d'internet da la NAZ: {error}"
+    },
+    "invalid_response": {
+      "message": "Las datas da la NAZ n'han betg pudì vegnir interpretadas: {error}"
+    }
+  },
+  "issues": {
+    "station_missing": {
+      "title": "La staziun NADAM {station} na vegn betg pli publitgada",
+      "description": "La staziun tschernida {station} manca en las valurs medias dal di actualas da la NAZ, perquai n'èn sias entitads betg disponiblas. Sche la staziun na returna betg, l'allontanescha en las opziuns da l'integraziun."
+    }
+  }
+}

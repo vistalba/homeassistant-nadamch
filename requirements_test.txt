@@ -1,0 +1,5 @@
+pytest-homeassistant-custom-component>=0.13.316
+# Client library (pinned in manifest.json as nadamch==0.1.0 once published on PyPI)
+nadamch @ git+https://github.com/vistalba/nadamch@main
+ruff>=0.6
+mypy>=1.11

@@ -1,0 +1,84 @@
+rules:
+  # Bronze
+  action-setup:
+    status: exempt
+    comment: The integration does not register any actions.
+  appropriate-polling: done  # 6 h; NEOC publishes one daily mean per day.
+  brands: done  # brand/ folder with icon.png, icon@2x.png, logo.png, logo@2x.png.
+  common-modules: done  # coordinator.py, entity.py, helpers.py.
+  config-flow-test-coverage: done
+  config-flow: done
+  dependency-transparency: done  # nadamch is published on PyPI from github.com/vistalba/nadamch.
+  docs-actions:
+    status: exempt
+    comment: The integration does not register any actions.
+  docs-high-level-description: done
+  docs-installation-instructions: done
+  docs-removal-instructions: done
+  entity-event-setup:
+    status: exempt
+    comment: Entities do not subscribe to events; they use the coordinator.
+  entity-unique-id: done
+  has-entity-name: done
+  runtime-data: done
+  test-before-configure: done
+  test-before-setup: done
+  unique-config-entry: done  # single_config_entry in manifest.json.
+
+  # Silver
+  action-exceptions:
+    status: exempt
+    comment: The integration does not register any actions.
+  config-entry-unloading: done
+  docs-configuration-parameters: done
+  docs-installation-parameters: done
+  entity-unavailable: done
+  integration-owner: done
+  log-when-unavailable: done  # handled by the DataUpdateCoordinator.
+  parallel-updates: done
+  reauthentication-flow:
+    status: exempt
+    comment: The NEOC data is public; no authentication is required.
+  test-coverage: done
+
+  # Gold
+  devices: done  # one service device per station.
+  diagnostics: done
+  discovery-update-info:
+    status: exempt
+    comment: Cloud data source; there is nothing to discover on the network.
+  discovery:
+    status: exempt
+    comment: Cloud data source; there is nothing to discover on the network.
+  docs-data-update: done
+  docs-examples: done
+  docs-known-limitations: done
+  docs-supported-devices: done
+  docs-supported-functions: done
+  docs-troubleshooting: done
+  docs-use-cases: done
+  dynamic-devices:
+    status: exempt
+    comment: >
+      Devices represent user-selected stations, not discovered hardware. New
+      stations published by NEOC appear automatically in the options flow and
+      reconfigure flow.
+  entity-category: done  # all entities are primary measurements.
+  entity-device-class:
+    status: done
+    comment: >
+      The threshold binary sensor uses the safety device class. Home Assistant
+      has no sensor device class for ionising radiation dose rate, so the dose
+      rate sensor uses a unit, state class and icon translation instead.
+  entity-disabled-by-default: done  # threshold binary sensors are disabled by default.
+  entity-translations: done
+  exception-translations: done
+  icon-translations: done
+  reconfiguration-flow: done
+  repair-issues: done  # issue when a selected station is no longer published.
+  stale-devices: done  # devices of deselected stations are removed on reload.
+
+  # Platinum
+  async-dependency: done
+  inject-websession: done
+  strict-typing: done

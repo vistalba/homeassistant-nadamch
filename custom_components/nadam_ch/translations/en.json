@@ -1,0 +1,108 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Select NADAM stations",
+        "description": "The station closest to your Home Assistant location has been pre-selected: **{nearest}**. You can select one, several or all {count} NADAM stations.",
+        "data": {
+          "stations": "Stations"
+        },
+        "data_description": {
+          "stations": "NADAM stations sorted by distance from your home location."
+        }
+      },
+      "reconfigure": {
+        "title": "Change NADAM stations",
+        "description": "Add or remove stations. {count} NADAM stations are currently published.",
+        "data": {
+          "stations": "Stations"
+        },
+        "data_description": {
+          "stations": "NADAM stations sorted by distance from your home location."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Cannot connect to the NEOC website.",
+      "invalid_response": "The NEOC data could not be interpreted.",
+      "unknown": "Unexpected error.",
+      "no_stations": "Select at least one station."
+    },
+    "abort": {
+      "single_instance_allowed": "NADAM Switzerland is already configured. Use the options to add more stations.",
+      "reconfigure_successful": "Re-configuration was successful."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "NADAM Switzerland options",
+        "description": "Add or remove stations and set the alert threshold of the binary sensors.",
+        "data": {
+          "stations": "Stations",
+          "threshold": "Alert threshold"
+        },
+        "data_description": {
+          "stations": "NADAM stations sorted by distance from your home location.",
+          "threshold": "The threshold binary sensor turns on when the daily mean dose rate is above this value (default 1000 nSv/h)."
+        }
+      }
+    },
+    "error": {
+      "no_stations": "Select at least one station."
+    },
+    "abort": {
+      "cannot_connect": "Cannot connect to the NEOC website.",
+      "invalid_response": "The NEOC data could not be interpreted.",
+      "unknown": "Unexpected error."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "threshold_exceeded": {
+        "name": "Threshold exceeded",
+        "state_attributes": {
+          "threshold": {
+            "name": "Alert threshold"
+          }
+        }
+      }
+    },
+    "sensor": {
+      "dose_rate": {
+        "name": "Ambient dose rate",
+        "state_attributes": {
+          "canton": {
+            "name": "Canton"
+          },
+          "distance_km": {
+            "name": "Distance"
+          },
+          "level": {
+            "name": "NEOC level"
+          },
+          "measured_at": {
+            "name": "Report date"
+          },
+          "station_id": {
+            "name": "Station ID"
+          }
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "Cannot connect to the NEOC website: {error}"
+    },
+    "invalid_response": {
+      "message": "The NEOC data could not be interpreted: {error}"
+    }
+  },
+  "issues": {
+    "station_missing": {
+      "title": "NADAM station {station} is no longer published",
+      "description": "The selected station {station} is missing from the current NEOC daily mean values, so its entities are unavailable. If the station does not return, remove it in the integration options."
+    }
+  }
+}

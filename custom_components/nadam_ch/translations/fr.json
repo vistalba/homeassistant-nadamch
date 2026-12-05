@@ -1,0 +1,108 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Sélectionner les stations NADAM",
+        "description": "La station la plus proche de l'emplacement de votre Home Assistant a été présélectionnée : **{nearest}**. Vous pouvez sélectionner une, plusieurs ou l'ensemble des {count} stations NADAM.",
+        "data": {
+          "stations": "Stations"
+        },
+        "data_description": {
+          "stations": "Stations NADAM triées par distance depuis votre domicile."
+        }
+      },
+      "reconfigure": {
+        "title": "Modifier les stations NADAM",
+        "description": "Ajoutez ou retirez des stations. {count} stations NADAM sont actuellement publiées.",
+        "data": {
+          "stations": "Stations"
+        },
+        "data_description": {
+          "stations": "Stations NADAM triées par distance depuis votre domicile."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Impossible de se connecter au site de la Centrale nationale d'alarme (CENAL).",
+      "invalid_response": "Les données de la CENAL n'ont pas pu être interprétées.",
+      "unknown": "Erreur inattendue.",
+      "no_stations": "Sélectionnez au moins une station."
+    },
+    "abort": {
+      "single_instance_allowed": "NADAM Suisse est déjà configuré. Utilisez les options pour ajouter d'autres stations.",
+      "reconfigure_successful": "La reconfiguration a réussi."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Options NADAM Suisse",
+        "description": "Ajoutez ou retirez des stations et définissez le seuil d'alerte des capteurs binaires.",
+        "data": {
+          "stations": "Stations",
+          "threshold": "Seuil d'alerte"
+        },
+        "data_description": {
+          "stations": "Stations NADAM triées par distance depuis votre domicile.",
+          "threshold": "Le capteur de seuil s'active lorsque la moyenne journalière du débit de dose dépasse cette valeur (par défaut 1000 nSv/h)."
+        }
+      }
+    },
+    "error": {
+      "no_stations": "Sélectionnez au moins une station."
+    },
+    "abort": {
+      "cannot_connect": "Impossible de se connecter au site de la Centrale nationale d'alarme (CENAL).",
+      "invalid_response": "Les données de la CENAL n'ont pas pu être interprétées.",
+      "unknown": "Erreur inattendue."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "threshold_exceeded": {
+        "name": "Seuil dépassé",
+        "state_attributes": {
+          "threshold": {
+            "name": "Seuil d'alerte"
+          }
+        }
+      }
+    },
+    "sensor": {
+      "dose_rate": {
+        "name": "Débit de dose ambiant",
+        "state_attributes": {
+          "canton": {
+            "name": "Canton"
+          },
+          "distance_km": {
+            "name": "Distance"
+          },
+          "level": {
+            "name": "Niveau CENAL"
+          },
+          "measured_at": {
+            "name": "Date de mesure"
+          },
+          "station_id": {
+            "name": "ID de la station"
+          }
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "Impossible de se connecter au site de la CENAL : {error}"
+    },
+    "invalid_response": {
+      "message": "Les données de la CENAL n'ont pas pu être interprétées : {error}"
+    }
+  },
+  "issues": {
+    "station_missing": {
+      "title": "La station NADAM {station} n'est plus publiée",
+      "description": "La station sélectionnée {station} est absente des valeurs moyennes journalières actuelles de la CENAL ; ses entités sont donc indisponibles. Si la station ne revient pas, retirez-la dans les options de l'intégration."
+    }
+  }
+}

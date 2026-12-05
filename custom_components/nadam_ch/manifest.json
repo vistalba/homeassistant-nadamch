@@ -1,0 +1,15 @@
+{
+  "domain": "nadam_ch",
+  "name": "NADAM Switzerland",
+  "codeowners": ["@vistalba"],
+  "config_flow": true,
+  "documentation": "https://github.com/vistalba/homeassistant-nadamch",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/vistalba/homeassistant-nadamch/issues",
+  "loggers": ["nadamch"],
+  "quality_scale": "platinum",
+  "requirements": ["nadamch==0.1.0"],
+  "single_config_entry": true,
+  "version": "0.1.0"
+}

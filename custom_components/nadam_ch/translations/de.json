@@ -1,0 +1,108 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "NADAM-Messstationen auswählen",
+        "description": "Die nächstgelegene Station zu deinem Home-Assistant-Standort wurde vorausgewählt: **{nearest}**. Du kannst eine, mehrere oder alle {count} NADAM-Stationen auswählen.",
+        "data": {
+          "stations": "Stationen"
+        },
+        "data_description": {
+          "stations": "NADAM-Stationen, sortiert nach Distanz zu deinem Standort."
+        }
+      },
+      "reconfigure": {
+        "title": "NADAM-Messstationen ändern",
+        "description": "Stationen hinzufügen oder entfernen. Aktuell werden {count} NADAM-Stationen publiziert.",
+        "data": {
+          "stations": "Stationen"
+        },
+        "data_description": {
+          "stations": "NADAM-Stationen, sortiert nach Distanz zu deinem Standort."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Verbindung zur Website der Nationalen Alarmzentrale (NAZ) nicht möglich.",
+      "invalid_response": "Die Daten der NAZ konnten nicht interpretiert werden.",
+      "unknown": "Unerwarteter Fehler.",
+      "no_stations": "Wähle mindestens eine Station aus."
+    },
+    "abort": {
+      "single_instance_allowed": "NADAM Schweiz ist bereits eingerichtet. Weitere Stationen kannst du über die Optionen hinzufügen.",
+      "reconfigure_successful": "Die Neukonfiguration war erfolgreich."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Optionen NADAM Schweiz",
+        "description": "Stationen hinzufügen oder entfernen und den Alarm-Schwellenwert der binären Sensoren festlegen.",
+        "data": {
+          "stations": "Stationen",
+          "threshold": "Alarm-Schwellenwert"
+        },
+        "data_description": {
+          "stations": "NADAM-Stationen, sortiert nach Distanz zu deinem Standort.",
+          "threshold": "Der Schwellenwert-Sensor schaltet ein, wenn das Tagesmittel der Dosisleistung über diesem Wert liegt (Standard 1000 nSv/h)."
+        }
+      }
+    },
+    "error": {
+      "no_stations": "Wähle mindestens eine Station aus."
+    },
+    "abort": {
+      "cannot_connect": "Verbindung zur Website der Nationalen Alarmzentrale (NAZ) nicht möglich.",
+      "invalid_response": "Die Daten der NAZ konnten nicht interpretiert werden.",
+      "unknown": "Unerwarteter Fehler."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "threshold_exceeded": {
+        "name": "Schwellenwert überschritten",
+        "state_attributes": {
+          "threshold": {
+            "name": "Alarm-Schwellenwert"
+          }
+        }
+      }
+    },
+    "sensor": {
+      "dose_rate": {
+        "name": "Ortsdosisleistung",
+        "state_attributes": {
+          "canton": {
+            "name": "Kanton"
+          },
+          "distance_km": {
+            "name": "Distanz"
+          },
+          "level": {
+            "name": "NAZ-Stufe"
+          },
+          "measured_at": {
+            "name": "Messdatum"
+          },
+          "station_id": {
+            "name": "Stations-ID"
+          }
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "Verbindung zur Website der NAZ nicht möglich: {error}"
+    },
+    "invalid_response": {
+      "message": "Die Daten der NAZ konnten nicht interpretiert werden: {error}"
+    }
+  },
+  "issues": {
+    "station_missing": {
+      "title": "NADAM-Station {station} wird nicht mehr publiziert",
+      "description": "Die ausgewählte Station {station} fehlt in den aktuellen Tagesmittelwerten der NAZ, ihre Entitäten sind daher nicht verfügbar. Falls die Station nicht zurückkehrt, entferne sie in den Optionen der Integration."
+    }
+  }
+}

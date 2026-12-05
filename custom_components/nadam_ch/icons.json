@@ -1,0 +1,17 @@
+{
+  "entity": {
+    "binary_sensor": {
+      "threshold_exceeded": {
+        "default": "mdi:radioactive-circle-outline",
+        "state": {
+          "on": "mdi:radioactive-circle"
+        }
+      }
+    },
+    "sensor": {
+      "dose_rate": {
+        "default": "mdi:radioactive"
+      }
+    }
+  }
+}
