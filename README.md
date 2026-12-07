@@ -55,6 +55,8 @@ than lowland stations. Short increases during rain (radon progeny wash-out) are 
 - **Options and reconfigure flows** – add or remove stations at any time; removed stations'
   devices are cleaned up automatically.
 - **Daily and hourly means** per station, plus hourly precipitation and the station's natural range.
+- **Hourly statistics backfill** – every published hour is imported into the long-term
+  statistics at its real time, so statistic graphs show all hours despite the twice-daily publication.
 - **Hourly polling with conditional requests** (`ETag` / `Last-Modified`): unchanged files are
   answered with *304 Not Modified*, so almost no data is transferred; automatic fallback from
   `www.naz.ch` to `naz.ch`.
@@ -174,6 +176,38 @@ Leibstadt AG, Lugano TI, Mühleberg BE, Säntis AI, Vaduz (FL), Zürich / Flunte
   other stations are not affected.
 - If the daily dataset is unreachable, all entities become unavailable until the next successful poll; Home
   Assistant logs this once and logs again when the connection recovers.
+
+### Hourly statistics (backfill)
+
+Because NEOC publishes hourly means only twice a day, the hourly sensor jumps from one publication
+to the next and its history shows steps instead of the individual hours. The integration therefore
+also imports **every published hour into Home Assistant's long-term statistics**:
+
+| Statistic ID | Content |
+|---|---|
+| `nadam_ch:<station_id>_dose_rate_hourly` | Hourly mean in nSv/h (mean = min = max) |
+| `nadam_ch:<station_id>_precipitation_hourly` | Precipitation per hour in mm (sum; not for stations without rain gauge) |
+
+- After each publication the hours since the last import (e.g. 08:00–15:00) are filled in
+  retroactively at their real time. NEOC keeps three days, so gaps of up to three days (e.g. Home
+  Assistant offline) are filled as well; hours NEOC fills in late are corrected.
+- Show them with the **Statistics graph** card (period *hour*, stat type *mean*, or *change* for
+  precipitation) or the **Statistic** card. Search for the station name, e.g.
+  *Koppigen BE ambient dose rate (hourly)*.
+- The statistics are kept when a station is deselected or the integration is removed; delete
+  them under *Developer tools → Statistics* if no longer needed.
+- Requires the `recorder` (part of `default_config`); without it nothing is imported.
+
+```yaml
+type: statistics-graph
+title: Koppigen BE (hourly)
+period: hour
+days_to_show: 3
+stat_types: [mean]
+chart_type: line
+entities:
+  - nadam_ch:koppigen_be_dose_rate_hourly
+```
 
 For near real-time 10-minute values and alarms use the official *Alertswiss* app and
 [naz.ch](https://www.naz.ch).

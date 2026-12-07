@@ -24,6 +24,7 @@ from .const import (
     ATTR_REMARK,
     ATTR_STATION_CODE,
     ATTR_STATION_ID,
+    UNIT_NSVH,
 )
 from .coordinator import NadamConfigEntry, NadamDataUpdateCoordinator
 from .entity import NadamEntity
@@ -32,19 +33,18 @@ from .helpers import distance_from_home
 # The coordinator centralises all updates.
 PARALLEL_UPDATES = 0
 
-UNIT_NSV_H = "nSv/h"
 
 DAILY_DESCRIPTION = SensorEntityDescription(
     key="dose_rate",
     translation_key="dose_rate",
-    native_unit_of_measurement=UNIT_NSV_H,
+    native_unit_of_measurement=UNIT_NSVH,
     state_class=SensorStateClass.MEASUREMENT,
     suggested_display_precision=0,
 )
 HOURLY_DESCRIPTION = SensorEntityDescription(
     key="dose_rate_hourly",
     translation_key="dose_rate_hourly",
-    native_unit_of_measurement=UNIT_NSV_H,
+    native_unit_of_measurement=UNIT_NSVH,
     state_class=SensorStateClass.MEASUREMENT,
     suggested_display_precision=0,
 )

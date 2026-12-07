@@ -138,6 +138,7 @@ flowchart LR
 - A-1 Station names are stable over time; a renamed station is treated as a new station.
 - A-2 The report date is published in day.month.year format.
 - A-3 Missing readings are published as a single or double dash or an empty value.
+- A-6 The Home Assistant recorder accepts statistics for past hours from an integration.
 - A-5 The hourly time series is available per station under its NEOC station code; hourly timestamps are in UTC.
 - A-4 The HA home location (latitude/longitude) is configured; if it is not, no nearest-station suggestion is made.
 - D-1 Availability of the NEOC website.
@@ -417,6 +418,30 @@ Business Rules:
 - BR-3.4.5b: Hourly timestamps SHALL be handled as UTC and denote the start of the hour.
 - BR-3.4.5c: The station code SHALL come from a curated table maintained with the client library; stations without a code have no hourly values.
 
+##### FR-3.4.6: Hourly statistics backfill
+
+| Field | Value |
+|---|---|
+| ID | FR-3.4.6 |
+| Title | Hourly statistics backfill |
+| Description | When the Home Assistant recorder is available the system SHALL import every published hourly mean (as mean, minimum and maximum) and every hourly precipitation (as growing sum) of each selected station into the long-term statistics, at the real start time of the hour, so that hours published later are filled in retroactively. |
+| Priority | Should |
+| Source | Stakeholder request (statistics despite twice-daily publication) |
+| Dependencies | FR-3.4.5 |
+
+Acceptance Criteria:
+
+- GIVEN NEOC publishes the hours 08:00 to 14:00 at 15:00, WHEN the poll completes, THEN the long-term statistics contain one entry per hour from 08:00 to 14:00 with the published value.
+- GIVEN Home Assistant was offline for two days, WHEN the first poll after the restart completes, THEN the hours of the missed two days are present in the long-term statistics.
+- GIVEN the precipitation statistic ends with a sum of 3.0 mm, WHEN an hour with 0.5 mm is imported, THEN its sum is 3.5 mm.
+- GIVEN no new hour was published, WHEN the poll completes, THEN no statistics are written.
+- GIVEN the recorder is not loaded, WHEN the poll completes, THEN no statistics are imported and the entities are updated normally.
+
+Business Rules:
+
+- BR-3.4.6a: Statistics are identified per station and quantity and carry the station name; they are kept when a station is deselected.
+- BR-3.4.6b: Hourly means that NEOC fills in late SHALL overwrite the earlier state of the same hour.
+
 #### FR-3.5 Entities
 
 ##### FR-3.5.1: Daily mean dose rate sensor
@@ -660,7 +685,7 @@ Exception Flows:
 | Preconditions | Entry loaded |
 | Postconditions | Entity states reflect the latest daily means |
 | Priority | Must |
-| Related Requirements | FR-3.4.1, FR-3.4.2, FR-3.4.3, FR-3.4.5, FR-3.5.4 |
+| Related Requirements | FR-3.4.1, FR-3.4.2, FR-3.4.3, FR-3.4.5, FR-3.4.6, FR-3.5.4 |
 
 Main Flow:
 
@@ -672,6 +697,7 @@ Alternative Flows:
 - 2a. If a station value is a double dash, then only that station's entities become unavailable.
 - 2b. If a selected station is missing, then a repair issue is raised.
 - 2c. If the hourly time series of one station cannot be retrieved, then that station keeps its previous hourly values and all other entities are updated.
+- 2d. If the recorder is available, then newly published hours are imported into the long-term statistics.
 
 Exception Flows:
 
@@ -687,6 +713,7 @@ flowchart TD
     CFG --> ACQ[FR-3.4 Data acquisition]
     ACQ --> HR[FR-3.4.5 Hourly time series]
     HR --> ENT[FR-3.5 Entities]
+    HR --> ST[FR-3.4.6 Statistics backfill]
     ACQ --> ENT
     ACQ --> DIAG[FR-3.6.2 Diagnostics]
     ENT --> REP[FR-3.5.4 Repair issues]
@@ -885,7 +912,7 @@ flowchart TD
 | Version | Date | Author | Changes |
 |---|---|---|---|
 | 1.0 | 2026-12-05 | Integration maintainer | Initial approved specification |
-| 1.1 | 2026-12-07 | Integration maintainer | Hourly time series, hourly and precipitation sensors, natural range binary sensor, hourly polling with conditional requests |
+| 1.1 | 2026-12-07 | Integration maintainer | Hourly time series, hourly and precipitation sensors, natural range binary sensor, hourly polling with conditional requests, hourly statistics backfill |
 
 ---
 

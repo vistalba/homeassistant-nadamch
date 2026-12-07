@@ -18,6 +18,7 @@ from nadamch import (
 )
 
 from .const import CONF_STATIONS, DOMAIN, ISSUE_STATION_MISSING_PREFIX, LOGGER, UPDATE_INTERVAL
+from .statistics import NadamStatisticsImporter
 
 type NadamConfigEntry = ConfigEntry[NadamDataUpdateCoordinator]
 
@@ -55,6 +56,7 @@ class NadamDataUpdateCoordinator(DataUpdateCoordinator[NadamData]):
             update_interval=UPDATE_INTERVAL,
         )
         self.client = client
+        self.statistics = NadamStatisticsImporter(hass)
 
     @property
     def station_ids(self) -> list[str]:
@@ -78,7 +80,10 @@ class NadamDataUpdateCoordinator(DataUpdateCoordinator[NadamData]):
                 translation_placeholders={"error": str(err)},
             ) from err
         self._async_update_issues(dataset)
-        return NadamData(daily=dataset, hourly=await self._async_fetch_hourly(dataset))
+        data = NadamData(daily=dataset, hourly=await self._async_fetch_hourly(dataset))
+        if "recorder" in self.hass.config.components:
+            await self.statistics.async_import(data)
+        return data
 
     async def _async_fetch_hourly(self, dataset: NadamDataset) -> dict[str, StationHourlyData]:
         """Fetch hourly means; keep the previous data of stations that fail."""

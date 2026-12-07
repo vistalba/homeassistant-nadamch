@@ -14,6 +14,7 @@ This repository contains the Home Assistant custom integration **NADAM Switzerla
 | `helpers.py` | Home location, distance, selector options, data language |
 | `entity.py` | `NadamEntity` base: device per station, `has_entity_name`, availability |
 | `sensor.py` / `binary_sensor.py` | Dose rate sensor / threshold binary sensor (disabled by default) |
+| `statistics.py` | Imports every published hour as external statistics (`nadam_ch:<station>_dose_rate_hourly` mean, `_precipitation_hourly` sum) when the recorder is loaded; caches the last imported hour per statistic |
 | `diagnostics.py` | Config entry diagnostics (home location redacted) |
 | `strings.json`, `translations/*.json`, `icons.json` | UI texts and icons |
 | `quality_scale.yaml` | Status of every Quality Scale rule |

@@ -16,6 +16,8 @@ DEFAULT_THRESHOLD: Final = 1000
 MIN_THRESHOLD: Final = 1
 MAX_THRESHOLD: Final = 100_000
 
+UNIT_NSVH: Final = "nSv/h"
+
 # Hourly means are published twice a day; conditional requests (HTTP 304) keep
 # hourly polling cheap while picking up new data within one hour.
 UPDATE_INTERVAL: Final = timedelta(hours=1)

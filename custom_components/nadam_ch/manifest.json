@@ -1,6 +1,9 @@
 {
   "domain": "nadam_ch",
   "name": "NADAM Switzerland",
+  "after_dependencies": [
+    "recorder"
+  ],
   "codeowners": [
     "@vistalba"
   ],
