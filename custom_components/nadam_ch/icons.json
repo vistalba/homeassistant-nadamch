@@ -1,6 +1,12 @@
 {
   "entity": {
     "binary_sensor": {
+      "above_natural_range": {
+        "default": "mdi:chart-bell-curve",
+        "state": {
+          "on": "mdi:alert-circle"
+        }
+      },
       "threshold_exceeded": {
         "default": "mdi:radioactive-circle-outline",
         "state": {
@@ -11,6 +17,12 @@
     "sensor": {
       "dose_rate": {
         "default": "mdi:radioactive"
+      },
+      "dose_rate_hourly": {
+        "default": "mdi:radioactive"
+      },
+      "precipitation": {
+        "default": "mdi:weather-rainy"
       }
     }
   }

@@ -59,9 +59,24 @@
   },
   "entity": {
     "binary_sensor": {
+      "above_natural_range": {
+        "name": "Sopra l'intervallo naturale",
+        "state_attributes": {
+          "natural_range_max": {
+            "name": "Intervallo naturale massimo"
+          }
+        }
+      },
       "threshold_exceeded": {
         "name": "Soglia superata",
         "state_attributes": {
+          "source": {
+            "name": "Fonte",
+            "state": {
+              "daily": "Media giornaliera",
+              "hourly": "Media oraria"
+            }
+          },
           "threshold": {
             "name": "Soglia d'allarme"
           }
@@ -70,7 +85,7 @@
     },
     "sensor": {
       "dose_rate": {
-        "name": "Intensità di dose ambientale",
+        "name": "Intensità di dose ambientale (media giornaliera)",
         "state_attributes": {
           "canton": {
             "name": "Cantone"
@@ -86,6 +101,34 @@
           },
           "station_id": {
             "name": "ID della stazione"
+          }
+        }
+      },
+      "dose_rate_hourly": {
+        "name": "Intensità di dose ambientale (media oraria)",
+        "state_attributes": {
+          "measured_at": {
+            "name": "Ora (UTC)"
+          },
+          "natural_range_max": {
+            "name": "Intervallo naturale massimo"
+          },
+          "natural_range_min": {
+            "name": "Intervallo naturale minimo"
+          },
+          "remark": {
+            "name": "Osservazione"
+          },
+          "station_code": {
+            "name": "Codice della stazione"
+          }
+        }
+      },
+      "precipitation": {
+        "name": "Precipitazioni (ultima ora)",
+        "state_attributes": {
+          "measured_at": {
+            "name": "Ora (UTC)"
           }
         }
       }

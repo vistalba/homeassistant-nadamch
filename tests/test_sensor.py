@@ -21,23 +21,38 @@ from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClien
 
 from custom_components.nadam_ch.const import CONF_STATIONS, CONF_THRESHOLD, DOMAIN
 
-from .conftest import FALLBACK_URL, PRIMARY_URL, load_fixture, setup_entry
+from .conftest import FALLBACK_URL, load_fixture, serve, setup_entry
 
-KOPPIGEN_SENSOR = "sensor.koppigen_be_ambient_dose_rate"
-THUN_SENSOR = "sensor.thun_be_ambient_dose_rate"
+KOPPIGEN_SENSOR = "sensor.koppigen_be_ambient_dose_rate_daily_mean"
+THUN_SENSOR = "sensor.thun_be_ambient_dose_rate_daily_mean"
 KOPPIGEN_BINARY = "binary_sensor.koppigen_be_threshold_exceeded"
 
 
 async def _refresh(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
     """Advance time past the update interval."""
-    freezer.tick(timedelta(hours=6, seconds=1))
+    freezer.tick(timedelta(hours=1, seconds=1))
     async_fire_time_changed(hass)
-    await hass.async_block_till_done()
+    # Scheduled refreshes run as background tasks.
+    await hass.async_block_till_done(wait_background_tasks=True)
 
 
-def _serve(aioclient_mock: AiohttpClientMocker, text: str) -> None:
-    aioclient_mock.clear_requests()
-    aioclient_mock.get(PRIMARY_URL, text=text)
+def _serve(
+    aioclient_mock: AiohttpClientMocker, text: str, hourly: dict[str, str] | None = None
+) -> None:
+    serve(aioclient_mock, daily=text, hourly=hourly)
+
+
+def hourly_page(*values: str, natural_max: int = 200) -> str:
+    """Return a minimal hourly page with one row per value (06.12.2026 from 00:00 UTC)."""
+    rows = "".join(
+        f"<tr><td>06.12.2026 {hour:02d}:00</td><td><b>{value}</b></td>"
+        f"<td><b>0.5</b></td><td>-</td></tr>"
+        for hour, value in enumerate(values)
+    )
+    return (
+        f"<p>The natural range of values from the station in X is 90 nSv/h and "
+        f"{natural_max} nSv/h.</p><table><tr><th>UTC</th></tr>{rows}</table>"
+    )
 
 
 @pytest.mark.usefixtures("mock_naz")
@@ -102,8 +117,7 @@ async def test_update_failure_and_recovery(
     freezer: FrozenDateTimeFactory,
 ) -> None:
     await setup_entry(hass, config_entry)
-    aioclient_mock.clear_requests()
-    aioclient_mock.get(PRIMARY_URL, status=500)
+    serve(aioclient_mock, status=500)
     aioclient_mock.get(FALLBACK_URL, status=500)
     await _refresh(hass, freezer)
     state = hass.states.get(KOPPIGEN_SENSOR)
@@ -204,17 +218,173 @@ async def test_threshold_binary_sensor(
     assert state.attributes["threshold"] == 1000
     assert state.attributes["device_class"] == "safety"
 
-    high = load_fixture("dataset_valid.js").replace(
-        '["Koppigen BE","green","118 nSv/h"]', '["Koppigen BE","red","1200 nSv/h"]'
-    )
-    _serve(aioclient_mock, high)
+    assert state.attributes["source"] == "hourly"
+
+    # Hourly value above the threshold, daily mean below.
+    _serve(aioclient_mock, load_fixture("dataset_valid.js"), {"KOP": hourly_page("1200")})
     await _refresh(hass, freezer)
     state = hass.states.get(KOPPIGEN_BINARY)
     assert state is not None
     assert state.state == STATE_ON
+    assert state.attributes["source"] == "hourly"
 
-    _serve(aioclient_mock, load_fixture("dataset_missing.js"))
+    # No hourly value: fall back to the daily mean.
+    high = load_fixture("dataset_valid.js").replace(
+        '["Koppigen BE","green","118 nSv/h"]', '["Koppigen BE","red","1200 nSv/h"]'
+    )
+    _serve(aioclient_mock, high, {"KOP": hourly_page("-")})
     await _refresh(hass, freezer)
     state = hass.states.get(KOPPIGEN_BINARY)
+    assert state is not None
+    assert state.state == STATE_ON
+    assert state.attributes["source"] == "daily"
+
+    # Neither hourly nor daily value.
+    _serve(aioclient_mock, load_fixture("dataset_missing.js"), {"KOP": hourly_page("-")})
+    await _refresh(hass, freezer)
+    state = hass.states.get(KOPPIGEN_BINARY)
+    assert state is not None
+    assert state.state == STATE_UNAVAILABLE
+
+
+KOPPIGEN_HOURLY = "sensor.koppigen_be_ambient_dose_rate_hourly_mean"
+KOPPIGEN_PRECIPITATION = "sensor.koppigen_be_precipitation_last_hour"
+KOPPIGEN_NATURAL = "binary_sensor.koppigen_be_above_natural_range"
+
+
+async def _enable(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    entity_registry: er.EntityRegistry,
+    *entity_ids: str,
+) -> None:
+    for entity_id in entity_ids:
+        entity_registry.async_update_entity(entity_id, disabled_by=None)
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+
+
+@pytest.mark.usefixtures("mock_naz")
+async def test_hourly_sensor(
+    hass: HomeAssistant, config_entry: MockConfigEntry, entity_registry: er.EntityRegistry
+) -> None:
+    await setup_entry(hass, config_entry)
+    state = hass.states.get(KOPPIGEN_HOURLY)
+    assert state is not None
+    assert state.state == "116.0"
+    assert state.attributes[ATTR_UNIT_OF_MEASUREMENT] == "nSv/h"
+    assert state.attributes["measured_at"] == "2026-12-06T14:00:00+00:00"
+    assert state.attributes["natural_range_min"] == 90.0
+    assert state.attributes["natural_range_max"] == 200.0
+    assert state.attributes["station_code"] == "KOP"
+    assert state.attributes["remark"] is None
+    entry = entity_registry.async_get(KOPPIGEN_HOURLY)
+    assert entry is not None
+    assert entry.unique_id == "koppigen_be_dose_rate_hourly"
+
+
+@pytest.mark.usefixtures("mock_naz")
+async def test_precipitation_and_natural_range(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    entity_registry: er.EntityRegistry,
+    aioclient_mock: AiohttpClientMocker,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    await setup_entry(hass, config_entry)
+    for entity_id in (KOPPIGEN_PRECIPITATION, KOPPIGEN_NATURAL):
+        registry_entry = entity_registry.async_get(entity_id)
+        assert registry_entry is not None
+        assert registry_entry.disabled_by is er.RegistryEntryDisabler.INTEGRATION
+    await _enable(hass, config_entry, entity_registry, KOPPIGEN_PRECIPITATION, KOPPIGEN_NATURAL)
+
+    precipitation = hass.states.get(KOPPIGEN_PRECIPITATION)
+    assert precipitation is not None
+    assert precipitation.state == "0.0"
+    assert precipitation.attributes["unit_of_measurement"] == "mm"
+    assert precipitation.attributes["measured_at"] == "2026-12-06T14:00:00+00:00"
+    natural = hass.states.get(KOPPIGEN_NATURAL)
+    assert natural is not None
+    assert natural.state == STATE_OFF
+    assert natural.attributes["natural_range_max"] == 200.0
+
+    _serve(aioclient_mock, load_fixture("dataset_valid.js"), {"KOP": hourly_page("150", "250")})
+    await _refresh(hass, freezer)
+    natural = hass.states.get(KOPPIGEN_NATURAL)
+    assert natural is not None
+    assert natural.state == STATE_ON
+    precipitation = hass.states.get(KOPPIGEN_PRECIPITATION)
+    assert precipitation is not None
+    assert precipitation.state == "0.5"
+
+
+async def test_station_without_precipitation_gauge(
+    hass: HomeAssistant, mock_naz: AiohttpClientMocker, entity_registry: er.EntityRegistry
+) -> None:
+    entry = MockConfigEntry(
+        domain=DOMAIN, options={CONF_STATIONS: ["jungfraujoch_vs"], CONF_THRESHOLD: 1000}
+    )
+    await setup_entry(hass, entry)
+    entity_id = "sensor.jungfraujoch_vs_precipitation_last_hour"
+    await _enable(hass, entry, entity_registry, entity_id)
+    state = hass.states.get(entity_id)
+    assert state is not None
+    assert state.state == STATE_UNAVAILABLE
+    hourly = hass.states.get("sensor.jungfraujoch_vs_ambient_dose_rate_hourly_mean")
+    assert hourly is not None
+    assert hourly.state != STATE_UNAVAILABLE
+
+
+@pytest.mark.usefixtures("mock_naz")
+async def test_hourly_failure_keeps_previous_values(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    aioclient_mock: AiohttpClientMocker,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    await setup_entry(hass, config_entry)
+    _serve(aioclient_mock, load_fixture("dataset_valid.js"), {"KOP": "", "THU": "garbage"})
+    await _refresh(hass, freezer)
+    state = hass.states.get(KOPPIGEN_HOURLY)
+    assert state is not None
+    assert state.state == "116.0"
+    thun = hass.states.get("sensor.thun_be_ambient_dose_rate_hourly_mean")
+    assert thun is not None
+    assert thun.state == "116.0"
+
+
+async def test_hourly_unavailable_without_previous_values(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    config_entry: MockConfigEntry,
+    entity_registry: er.EntityRegistry,
+) -> None:
+    serve(aioclient_mock, hourly={"KOP": ""})
+    await setup_entry(hass, config_entry)
+    state = hass.states.get(KOPPIGEN_HOURLY)
+    assert state is not None
+    assert state.state == STATE_UNAVAILABLE
+    await _enable(hass, config_entry, entity_registry, KOPPIGEN_NATURAL, KOPPIGEN_PRECIPITATION)
+    for entity_id in (KOPPIGEN_NATURAL, KOPPIGEN_PRECIPITATION):
+        other = hass.states.get(entity_id)
+        assert other is not None
+        assert other.state == STATE_UNAVAILABLE
+    # The daily mean is still shown.
+    daily = hass.states.get(KOPPIGEN_SENSOR)
+    assert daily is not None
+    assert daily.state == "118.0"
+
+
+async def test_hourly_without_natural_range(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    config_entry: MockConfigEntry,
+    entity_registry: er.EntityRegistry,
+) -> None:
+    page = "<table><tr><td>06.12.2026 01:00</td><td>120</td><td>0</td><td>-</td></tr></table>"
+    serve(aioclient_mock, hourly={"KOP": page})
+    await setup_entry(hass, config_entry)
+    await _enable(hass, config_entry, entity_registry, KOPPIGEN_NATURAL)
+    state = hass.states.get(KOPPIGEN_NATURAL)
     assert state is not None
     assert state.state == STATE_UNAVAILABLE

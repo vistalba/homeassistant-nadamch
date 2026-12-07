@@ -5,7 +5,7 @@ from __future__ import annotations
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity import EntityDescription
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
-from nadamch import StationMeasurement
+from nadamch import HourlyValue, StationHourlyData, StationMeasurement
 
 from .const import ATTRIBUTION, CONFIGURATION_URL, DOMAIN, MANUFACTURER, MODEL
 from .coordinator import NadamDataUpdateCoordinator
@@ -28,7 +28,7 @@ class NadamEntity(CoordinatorEntity[NadamDataUpdateCoordinator]):
         self.entity_description = description
         self.station_id = station_id
         self._attr_unique_id = f"{station_id}_{description.key}"
-        measurement = coordinator.data.get(station_id)
+        measurement = coordinator.data.measurement(station_id)
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, station_id)},
             name=measurement.name if measurement else station_id,
@@ -40,13 +40,27 @@ class NadamEntity(CoordinatorEntity[NadamDataUpdateCoordinator]):
 
     @property
     def measurement(self) -> StationMeasurement | None:
-        """Return the current measurement of the station."""
-        return self.coordinator.data.get(self.station_id)
+        """Return the daily mean of the station."""
+        return self.coordinator.data.measurement(self.station_id)
+
+    @property
+    def hourly(self) -> StationHourlyData | None:
+        """Return the hourly means of the station."""
+        return self.coordinator.data.hourly_data(self.station_id)
+
+    @property
+    def latest_hour(self) -> HourlyValue | None:
+        """Return the most recent hourly mean with a dose rate."""
+        hourly = self.hourly
+        return None if hourly is None else hourly.latest
+
+    @property
+    def has_value(self) -> bool:
+        """Return True if the entity has a value to show."""
+        measurement = self.measurement
+        return measurement is not None and measurement.dose_rate_nsvh is not None
 
     @property
     def available(self) -> bool:
-        """Return True if the station has a current reading."""
-        measurement = self.measurement
-        return (
-            super().available and measurement is not None and measurement.dose_rate_nsvh is not None
-        )
+        """Return True if the coordinator works and the entity has a value."""
+        return super().available and self.has_value

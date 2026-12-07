@@ -16,7 +16,9 @@ DEFAULT_THRESHOLD: Final = 1000
 MIN_THRESHOLD: Final = 1
 MAX_THRESHOLD: Final = 100_000
 
-UPDATE_INTERVAL: Final = timedelta(hours=6)
+# Hourly means are published twice a day; conditional requests (HTTP 304) keep
+# hourly polling cheap while picking up new data within one hour.
+UPDATE_INTERVAL: Final = timedelta(hours=1)
 
 ATTR_CANTON: Final = "canton"
 ATTR_DISTANCE_KM: Final = "distance_km"
@@ -24,6 +26,11 @@ ATTR_LEVEL: Final = "level"
 ATTR_MEASURED_AT: Final = "measured_at"
 ATTR_STATION_ID: Final = "station_id"
 ATTR_THRESHOLD: Final = "threshold"
+ATTR_NATURAL_RANGE_MIN: Final = "natural_range_min"
+ATTR_NATURAL_RANGE_MAX: Final = "natural_range_max"
+ATTR_REMARK: Final = "remark"
+ATTR_STATION_CODE: Final = "station_code"
+ATTR_SOURCE: Final = "source"
 
 MANUFACTURER: Final = "NEOC / NAZ"
 MODEL: Final = "NADAM probe"

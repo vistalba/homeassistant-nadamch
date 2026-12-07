@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from homeassistant.core import HomeAssistant
+from nadamch import STATION_CODES
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMocker
@@ -14,6 +15,7 @@ from custom_components.nadam_ch.const import CONF_STATIONS, CONF_THRESHOLD, DOMA
 
 FIXTURES = Path(__file__).parent / "fixtures"
 PRIMARY_URL = "https://www.naz.ch/shared/DAY/dataset_en.js"
+HOURLY_URL = "https://www.naz.ch/shared/HOUR/{code}_en.html"
 FALLBACK_URL = "https://naz.ch/shared/DAY/dataset_en.js"
 
 KOPPIGEN = (47.1153, 7.6056)
@@ -38,10 +40,41 @@ def home_location(hass: HomeAssistant) -> None:
     hass.config.language = "en"
 
 
+def serve(
+    aioclient_mock: AiohttpClientMocker,
+    daily: str | None = None,
+    hourly: dict[str, str] | None = None,
+    **daily_kwargs: Any,
+) -> None:
+    """Serve a daily dataset and hourly pages for all stations.
+
+    Hourly pages default to the Koppigen fixture (Jungfraujoch has no
+    precipitation gauge); ``hourly`` overrides single station codes. Codes
+    mapped to an empty string answer with HTTP 404 on both hosts.
+    """
+    aioclient_mock.clear_requests()
+    if daily_kwargs:
+        aioclient_mock.get(PRIMARY_URL, **daily_kwargs)
+    else:
+        aioclient_mock.get(
+            PRIMARY_URL, text=daily if daily is not None else load_fixture("dataset_valid.js")
+        )
+    pages = {"JUN": load_fixture("hourly_JUN.html")} | (hourly or {})
+    default = load_fixture("hourly_KOP.html")
+    for code in STATION_CODES.values():
+        page = pages.get(code, default)
+        url = HOURLY_URL.format(code=code)
+        if page:
+            aioclient_mock.get(url, text=page)
+        else:
+            aioclient_mock.get(url, status=404)
+            aioclient_mock.get(url.replace("www.naz.ch", "naz.ch"), status=404)
+
+
 @pytest.fixture
 def mock_naz(aioclient_mock: AiohttpClientMocker) -> AiohttpClientMocker:
-    """Serve the valid NEOC dataset."""
-    aioclient_mock.get(PRIMARY_URL, text=load_fixture("dataset_valid.js"))
+    """Serve the valid NEOC dataset and hourly pages."""
+    serve(aioclient_mock)
     return aioclient_mock
 
 

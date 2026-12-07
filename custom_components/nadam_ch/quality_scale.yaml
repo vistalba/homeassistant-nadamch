@@ -3,7 +3,7 @@ rules:
   action-setup:
     status: exempt
     comment: The integration does not register any actions.
-  appropriate-polling: done  # 6 h; NEOC publishes one daily mean per day.
+  appropriate-polling: done  # 1 h with conditional requests (304); NEOC publishes hourly means twice a day.
   brands: done  # brand/ folder with icon.png, icon@2x.png, logo.png, logo@2x.png.
   common-modules: done  # coordinator.py, entity.py, helpers.py.
   config-flow-test-coverage: done

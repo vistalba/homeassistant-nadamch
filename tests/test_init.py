@@ -13,7 +13,7 @@ from custom_components.nadam_ch import async_remove_config_entry_device
 from custom_components.nadam_ch.const import CONF_STATIONS, CONF_THRESHOLD, DOMAIN
 from custom_components.nadam_ch.coordinator import NadamDataUpdateCoordinator
 
-from .conftest import FALLBACK_URL, PRIMARY_URL, setup_entry
+from .conftest import FALLBACK_URL, PRIMARY_URL, serve, setup_entry
 
 
 @pytest.mark.usefixtures("mock_naz")
@@ -49,12 +49,12 @@ async def test_fallback_host_used(
     hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, config_entry: MockConfigEntry
 ) -> None:
     text = await _valid_text()
-    aioclient_mock.clear_requests()
-    aioclient_mock.get(PRIMARY_URL, status=500)
+    serve(aioclient_mock, status=500)
     aioclient_mock.get(FALLBACK_URL, text=text)
     await setup_entry(hass, config_entry)
     assert config_entry.state is ConfigEntryState.LOADED
-    assert aioclient_mock.call_count == 2
+    called = [str(call[1]) for call in aioclient_mock.mock_calls]
+    assert called[:2] == [PRIMARY_URL, FALLBACK_URL]
 
 
 async def _valid_text() -> str:
@@ -76,7 +76,7 @@ async def test_devices_and_stale_device_removal(
     assert device.name == "Thun BE"
     assert device.manufacturer == "NEOC / NAZ"
     assert device.model == "NADAM probe"
-    assert entity_registry.async_get("sensor.thun_be_ambient_dose_rate") is not None
+    assert entity_registry.async_get("sensor.thun_be_ambient_dose_rate_daily_mean") is not None
 
     # A selected station cannot be removed manually.
     assert not await async_remove_config_entry_device(hass, config_entry, device)
@@ -88,7 +88,7 @@ async def test_devices_and_stale_device_removal(
     await hass.async_block_till_done()
 
     assert device_registry.async_get_device(identifiers={(DOMAIN, "thun_be")}) is None
-    assert entity_registry.async_get("sensor.thun_be_ambient_dose_rate") is None
+    assert entity_registry.async_get("sensor.thun_be_ambient_dose_rate_daily_mean") is None
     assert device_registry.async_get_device(identifiers={(DOMAIN, "koppigen_be")}) is not None
 
 

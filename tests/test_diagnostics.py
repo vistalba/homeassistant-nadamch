@@ -31,16 +31,27 @@ async def test_diagnostics(hass: HomeAssistant, hass_client: ClientSessionGenera
         CONF_THRESHOLD: 1000,
     }
     assert result["coordinator"]["last_update_success"] is True
-    assert result["coordinator"]["update_interval_seconds"] == 21600
+    assert result["coordinator"]["update_interval_seconds"] == 3600
     assert result["dataset"]["measured_at"] == "2026-12-03"
     assert result["dataset"]["station_count"] == 76
     assert result["dataset"]["selected_stations"] == {
         "koppigen_be": {
-            "name": "Koppigen BE",
-            "canton": "BE",
-            "dose_rate_nsvh": 118.0,
-            "level": "green",
-            "has_coordinates": True,
+            "daily": {
+                "name": "Koppigen BE",
+                "canton": "BE",
+                "code": "KOP",
+                "dose_rate_nsvh": 118.0,
+                "level": "green",
+                "has_coordinates": True,
+            },
+            "hourly": {
+                "values": 63,
+                "first": "2026-12-04T00:00:00+00:00",
+                "latest": "2026-12-06T14:00:00+00:00",
+                "latest_dose_rate_nsvh": 116.0,
+                "natural_range_min": 90.0,
+                "natural_range_max": 200.0,
+            },
         },
-        "gone_xx": None,
+        "gone_xx": {"daily": None, "hourly": None},
     }

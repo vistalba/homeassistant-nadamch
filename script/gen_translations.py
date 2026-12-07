@@ -124,11 +124,88 @@ T: dict[str, dict[str, str]] = {
         "rm": "La reconfiguraziun è reussida.",
     },
     "dose_rate": {
-        "en": "Ambient dose rate",
-        "de": "Ortsdosisleistung",
-        "fr": "Débit de dose ambiant",
-        "it": "Intensità di dose ambientale",
-        "rm": "Rata da dosa ambientala",
+        "en": "Ambient dose rate (daily mean)",
+        "de": "Ortsdosisleistung (Tagesmittel)",
+        "fr": "Débit de dose ambiant (moyenne journalière)",
+        "it": "Intensità di dose ambientale (media giornaliera)",
+        "rm": "Rata da dosa ambientala (media dal di)",
+    },
+    "dose_rate_hourly": {
+        "en": "Ambient dose rate (hourly mean)",
+        "de": "Ortsdosisleistung (Stundenmittel)",
+        "fr": "Débit de dose ambiant (moyenne horaire)",
+        "it": "Intensità di dose ambientale (media oraria)",
+        "rm": "Rata da dosa ambientala (media per ura)",
+    },
+    "measured_at_hour": {
+        "en": "Hour (UTC)",
+        "de": "Stunde (UTC)",
+        "fr": "Heure (UTC)",
+        "it": "Ora (UTC)",
+        "rm": "Ura (UTC)",
+    },
+    "natural_range_min": {
+        "en": "Natural range minimum",
+        "de": "Natürlicher Bereich Minimum",
+        "fr": "Plage naturelle minimum",
+        "it": "Intervallo naturale minimo",
+        "rm": "Interval natiral minimum",
+    },
+    "natural_range_max": {
+        "en": "Natural range maximum",
+        "de": "Natürlicher Bereich Maximum",
+        "fr": "Plage naturelle maximum",
+        "it": "Intervallo naturale massimo",
+        "rm": "Interval natiral maximum",
+    },
+    "station_code": {
+        "en": "Station code",
+        "de": "Stationscode",
+        "fr": "Code de la station",
+        "it": "Codice della stazione",
+        "rm": "Code da la staziun",
+    },
+    "remark": {
+        "en": "Remark",
+        "de": "Bemerkung",
+        "fr": "Remarque",
+        "it": "Osservazione",
+        "rm": "Remartga",
+    },
+    "precipitation": {
+        "en": "Precipitation (last hour)",
+        "de": "Niederschlag (letzte Stunde)",
+        "fr": "Précipitations (dernière heure)",
+        "it": "Precipitazioni (ultima ora)",
+        "rm": "Precipitaziun (ultima ura)",
+    },
+    "above_natural_range": {
+        "en": "Above natural range",
+        "de": "Über natürlichem Bereich",
+        "fr": "Au-dessus de la plage naturelle",
+        "it": "Sopra l'intervallo naturale",
+        "rm": "Sur l'interval natiral",
+    },
+    "source": {
+        "en": "Source",
+        "de": "Quelle",
+        "fr": "Source",
+        "it": "Fonte",
+        "rm": "Funtauna",
+    },
+    "source_hourly": {
+        "en": "Hourly mean",
+        "de": "Stundenmittel",
+        "fr": "Moyenne horaire",
+        "it": "Media oraria",
+        "rm": "Media per ura",
+    },
+    "source_daily": {
+        "en": "Daily mean",
+        "de": "Tagesmittel",
+        "fr": "Moyenne journalière",
+        "it": "Media giornaliera",
+        "rm": "Media dal di",
     },
     "measured_at": {
         "en": "Report date",
@@ -253,10 +330,20 @@ def build(lang: str) -> dict[str, object]:
         },
         "entity": {
             "binary_sensor": {
+                "above_natural_range": {
+                    "name": t["above_natural_range"],
+                    "state_attributes": {"natural_range_max": {"name": t["natural_range_max"]}},
+                },
                 "threshold_exceeded": {
                     "name": t["threshold_exceeded"],
-                    "state_attributes": {"threshold": {"name": t["threshold"]}},
-                }
+                    "state_attributes": {
+                        "source": {
+                            "name": t["source"],
+                            "state": {"daily": t["source_daily"], "hourly": t["source_hourly"]},
+                        },
+                        "threshold": {"name": t["threshold"]},
+                    },
+                },
             },
             "sensor": {
                 "dose_rate": {
@@ -265,7 +352,26 @@ def build(lang: str) -> dict[str, object]:
                         key: {"name": t[key]}
                         for key in ("canton", "distance_km", "level", "measured_at", "station_id")
                     },
-                }
+                },
+                "dose_rate_hourly": {
+                    "name": t["dose_rate_hourly"],
+                    "state_attributes": {
+                        "measured_at": {"name": t["measured_at_hour"]},
+                        **{
+                            key: {"name": t[key]}
+                            for key in (
+                                "natural_range_max",
+                                "natural_range_min",
+                                "remark",
+                                "station_code",
+                            )
+                        },
+                    },
+                },
+                "precipitation": {
+                    "name": t["precipitation"],
+                    "state_attributes": {"measured_at": {"name": t["measured_at_hour"]}},
+                },
             },
         },
         "exceptions": {

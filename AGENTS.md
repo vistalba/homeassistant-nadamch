@@ -9,7 +9,7 @@ This repository contains the Home Assistant custom integration **NADAM Switzerla
 | Path | Responsibility |
 |---|---|
 | `custom_components/nadam_ch/__init__.py` | Entry setup/unload, stale device removal, repair issue cleanup |
-| `coordinator.py` | Single `DataUpdateCoordinator` (6 h), stored on `entry.runtime_data`; maps client errors to translated `UpdateFailed`; raises/deletes `station_missing_*` repair issues |
+| `coordinator.py` | Single `DataUpdateCoordinator` (1 h, daily dataset + hourly pages of selected stations, conditional requests), stored on `entry.runtime_data`; maps client errors to translated `UpdateFailed`; raises/deletes `station_missing_*` repair issues |
 | `config_flow.py` | User step (nearest station pre-selected), reconfigure step, options flow (`OptionsFlowWithReload`) |
 | `helpers.py` | Home location, distance, selector options, data language |
 | `entity.py` | `NadamEntity` base: device per station, `has_entity_name`, availability |

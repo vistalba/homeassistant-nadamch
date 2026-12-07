@@ -59,9 +59,24 @@
   },
   "entity": {
     "binary_sensor": {
+      "above_natural_range": {
+        "name": "Über natürlichem Bereich",
+        "state_attributes": {
+          "natural_range_max": {
+            "name": "Natürlicher Bereich Maximum"
+          }
+        }
+      },
       "threshold_exceeded": {
         "name": "Schwellenwert überschritten",
         "state_attributes": {
+          "source": {
+            "name": "Quelle",
+            "state": {
+              "daily": "Tagesmittel",
+              "hourly": "Stundenmittel"
+            }
+          },
           "threshold": {
             "name": "Alarm-Schwellenwert"
           }
@@ -70,7 +85,7 @@
     },
     "sensor": {
       "dose_rate": {
-        "name": "Ortsdosisleistung",
+        "name": "Ortsdosisleistung (Tagesmittel)",
         "state_attributes": {
           "canton": {
             "name": "Kanton"
@@ -86,6 +101,34 @@
           },
           "station_id": {
             "name": "Stations-ID"
+          }
+        }
+      },
+      "dose_rate_hourly": {
+        "name": "Ortsdosisleistung (Stundenmittel)",
+        "state_attributes": {
+          "measured_at": {
+            "name": "Stunde (UTC)"
+          },
+          "natural_range_max": {
+            "name": "Natürlicher Bereich Maximum"
+          },
+          "natural_range_min": {
+            "name": "Natürlicher Bereich Minimum"
+          },
+          "remark": {
+            "name": "Bemerkung"
+          },
+          "station_code": {
+            "name": "Stationscode"
+          }
+        }
+      },
+      "precipitation": {
+        "name": "Niederschlag (letzte Stunde)",
+        "state_attributes": {
+          "measured_at": {
+            "name": "Stunde (UTC)"
           }
         }
       }

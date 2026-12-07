@@ -77,7 +77,7 @@ async def test_user_flow_preselects_nearest_station(hass: HomeAssistant) -> None
     }
     entry = result["result"]
     assert entry.state is ConfigEntryState.LOADED
-    assert hass.states.get("sensor.koppigen_be_ambient_dose_rate") is not None
+    assert hass.states.get("sensor.koppigen_be_ambient_dose_rate_daily_mean") is not None
 
 
 @pytest.mark.usefixtures("mock_naz")
@@ -159,8 +159,8 @@ async def test_reconfigure_flow(hass: HomeAssistant, config_entry: MockConfigEnt
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "reconfigure_successful"
     assert config_entry.options == {CONF_STATIONS: ["grenchen_so"], CONF_THRESHOLD: 1000}
-    assert hass.states.get("sensor.grenchen_so_ambient_dose_rate") is not None
-    assert hass.states.get("sensor.koppigen_be_ambient_dose_rate") is None
+    assert hass.states.get("sensor.grenchen_so_ambient_dose_rate_daily_mean") is not None
+    assert hass.states.get("sensor.koppigen_be_ambient_dose_rate_daily_mean") is None
 
 
 async def test_reconfigure_flow_cannot_connect(
@@ -210,8 +210,8 @@ async def test_options_flow(hass: HomeAssistant, config_entry: MockConfigEntry) 
         CONF_STATIONS: ["koppigen_be", "jungfraujoch_vs"],
         CONF_THRESHOLD: 150,
     }
-    assert hass.states.get("sensor.jungfraujoch_vs_ambient_dose_rate") is not None
-    assert hass.states.get("sensor.thun_be_ambient_dose_rate") is None
+    assert hass.states.get("sensor.jungfraujoch_vs_ambient_dose_rate_daily_mean") is not None
+    assert hass.states.get("sensor.thun_be_ambient_dose_rate_daily_mean") is None
 
 
 async def test_options_flow_entry_not_loaded(

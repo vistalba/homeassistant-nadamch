@@ -59,9 +59,24 @@
   },
   "entity": {
     "binary_sensor": {
+      "above_natural_range": {
+        "name": "Sur l'interval natiral",
+        "state_attributes": {
+          "natural_range_max": {
+            "name": "Interval natiral maximum"
+          }
+        }
+      },
       "threshold_exceeded": {
         "name": "Limita surpassada",
         "state_attributes": {
+          "source": {
+            "name": "Funtauna",
+            "state": {
+              "daily": "Media dal di",
+              "hourly": "Media per ura"
+            }
+          },
           "threshold": {
             "name": "Limita d'alarm"
           }
@@ -70,7 +85,7 @@
     },
     "sensor": {
       "dose_rate": {
-        "name": "Rata da dosa ambientala",
+        "name": "Rata da dosa ambientala (media dal di)",
         "state_attributes": {
           "canton": {
             "name": "Chantun"
@@ -86,6 +101,34 @@
           },
           "station_id": {
             "name": "ID da la staziun"
+          }
+        }
+      },
+      "dose_rate_hourly": {
+        "name": "Rata da dosa ambientala (media per ura)",
+        "state_attributes": {
+          "measured_at": {
+            "name": "Ura (UTC)"
+          },
+          "natural_range_max": {
+            "name": "Interval natiral maximum"
+          },
+          "natural_range_min": {
+            "name": "Interval natiral minimum"
+          },
+          "remark": {
+            "name": "Remartga"
+          },
+          "station_code": {
+            "name": "Code da la staziun"
+          }
+        }
+      },
+      "precipitation": {
+        "name": "Precipitaziun (ultima ura)",
+        "state_attributes": {
+          "measured_at": {
+            "name": "Ura (UTC)"
           }
         }
       }

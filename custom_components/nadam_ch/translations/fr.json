@@ -59,9 +59,24 @@
   },
   "entity": {
     "binary_sensor": {
+      "above_natural_range": {
+        "name": "Au-dessus de la plage naturelle",
+        "state_attributes": {
+          "natural_range_max": {
+            "name": "Plage naturelle maximum"
+          }
+        }
+      },
       "threshold_exceeded": {
         "name": "Seuil dépassé",
         "state_attributes": {
+          "source": {
+            "name": "Source",
+            "state": {
+              "daily": "Moyenne journalière",
+              "hourly": "Moyenne horaire"
+            }
+          },
           "threshold": {
             "name": "Seuil d'alerte"
           }
@@ -70,7 +85,7 @@
     },
     "sensor": {
       "dose_rate": {
-        "name": "Débit de dose ambiant",
+        "name": "Débit de dose ambiant (moyenne journalière)",
         "state_attributes": {
           "canton": {
             "name": "Canton"
@@ -86,6 +101,34 @@
           },
           "station_id": {
             "name": "ID de la station"
+          }
+        }
+      },
+      "dose_rate_hourly": {
+        "name": "Débit de dose ambiant (moyenne horaire)",
+        "state_attributes": {
+          "measured_at": {
+            "name": "Heure (UTC)"
+          },
+          "natural_range_max": {
+            "name": "Plage naturelle maximum"
+          },
+          "natural_range_min": {
+            "name": "Plage naturelle minimum"
+          },
+          "remark": {
+            "name": "Remarque"
+          },
+          "station_code": {
+            "name": "Code de la station"
+          }
+        }
+      },
+      "precipitation": {
+        "name": "Précipitations (dernière heure)",
+        "state_attributes": {
+          "measured_at": {
+            "name": "Heure (UTC)"
           }
         }
       }

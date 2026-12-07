@@ -9,9 +9,9 @@
 ![Languages](https://img.shields.io/badge/languages-en%20%7C%20de%20%7C%20fr%20%7C%20it%20%7C%20rm-D52B1E)
 
 Custom integration that brings the **ambient gamma dose rate (nSv/h)** of all ~76 stations of the Swiss
-**NADAM** network into Home Assistant. The values are the daily means published by the
+**NADAM** network into Home Assistant: the daily and hourly means published by the
 **National Emergency Operations Centre** (NEOC, German *Nationale Alarmzentrale*, NAZ) on
-[naz.ch](https://www.naz.ch/en/aktuell/tagesmittelwerte).
+[naz.ch](https://www.naz.ch/en/aktuell/tagesmittelwerte) ([hourly records](https://www.naz.ch/en/aktuell/zeitverlaeufe)).
 
 > This is a community project. It is not affiliated with or endorsed by NEOC, the Federal Office
 > for Civil Protection or MeteoSwiss.
@@ -54,10 +54,13 @@ than lowland stations. Short increases during rain (radon progeny wash-out) are 
 - **Multi-station selection** – choose one, several or all stations in a single config entry.
 - **Options and reconfigure flows** – add or remove stations at any time; removed stations'
   devices are cleaned up automatically.
-- **One request every 6 hours** for all stations together, with automatic fallback from
+- **Daily and hourly means** per station, plus hourly precipitation and the station's natural range.
+- **Hourly polling with conditional requests** (`ETag` / `Last-Modified`): unchanged files are
+  answered with *304 Not Modified*, so almost no data is transferred; automatic fallback from
   `www.naz.ch` to `naz.ch`.
 - **Graceful missing data** – values published as `--` make only that sensor unavailable.
-- **Optional threshold binary sensor** (default 1,000 nSv/h, disabled by default).
+- **Optional binary sensors** (disabled by default): threshold exceeded (default 1,000 nSv/h) and
+  above natural range.
 - **Repair issue** when a selected station is no longer published.
 - **Diagnostics** download with redacted home location.
 - **Five languages**: English, Deutsch, Français, Italiano, Rumantsch Grischun.
@@ -126,10 +129,13 @@ For every selected station a **device** named after the station (e.g. *Koppigen 
 
 | Entity | Example entity ID | Description |
 |---|---|---|
-| Ambient dose rate (sensor) | `sensor.koppigen_be_ambient_dose_rate` | Daily mean ambient gamma dose rate in **nSv/h**, state class *measurement*, icon `mdi:radioactive` |
-| Threshold exceeded (binary sensor, disabled by default) | `binary_sensor.koppigen_be_threshold_exceeded` | Device class *safety*; `on` when the dose rate is above the alert threshold |
+| Ambient dose rate (daily mean) | `sensor.koppigen_be_ambient_dose_rate_daily_mean` | Daily mean ambient gamma dose rate in **nSv/h**, state class *measurement*, icon `mdi:radioactive` |
+| Ambient dose rate (hourly mean) | `sensor.koppigen_be_ambient_dose_rate_hourly_mean` | Most recent hourly mean in **nSv/h** |
+| Precipitation (last hour) (disabled by default) | `sensor.koppigen_be_precipitation_last_hour` | Precipitation in **mm** of the hour of the hourly mean; unavailable for stations without rain gauge (e.g. Jungfraujoch) |
+| Threshold exceeded (binary sensor, disabled by default) | `binary_sensor.koppigen_be_threshold_exceeded` | Device class *safety*; `on` when the hourly mean (fallback: daily mean) is above the alert threshold |
+| Above natural range (binary sensor, disabled by default) | `binary_sensor.koppigen_be_above_natural_range` | Device class *problem*; `on` when the hourly mean is above the station's natural range |
 
-Sensor attributes:
+Daily mean sensor attributes:
 
 | Attribute | Example | Description |
 |---|---|---|
@@ -139,7 +145,17 @@ Sensor attributes:
 | `level` | `green` | NEOC colour class: `blue` < 100, `green` 100–200, `lightgreen` 200–300, `yellow` 300–400, `orange` 400–500, `red` > 500 nSv/h |
 | `distance_km` | `4.3` | Distance from your home location (only if set) |
 
-The binary sensor has the attribute `threshold` (nSv/h).
+Hourly mean sensor attributes:
+
+| Attribute | Example | Description |
+|---|---|---|
+| `measured_at` | `2026-12-06T14:00:00+00:00` | Start of the hour (UTC) |
+| `natural_range_min` / `natural_range_max` | `90` / `200` | Natural range of the station in nSv/h |
+| `station_code` | `KOP` | NEOC station code |
+| `remark` | | NEOC remark for the hour, if any |
+
+The precipitation sensor has `measured_at`. *Threshold exceeded* has `threshold` (nSv/h) and
+`source` (`hourly` or `daily`); *Above natural range* has `natural_range_max`.
 
 ### Supported stations
 
@@ -149,11 +165,14 @@ Leibstadt AG, Lugano TI, Mühleberg BE, Säntis AI, Vaduz (FL), Zürich / Flunte
 
 ## Data updates
 
-- NEOC measures every 10 minutes but publishes **daily mean values** on its public map, once per
-  day. Only these daily means are available to this integration.
-- The integration polls **every 6 hours** (one HTTP request for all stations) so a new daily mean
-  appears within at most 6 hours after publication.
-- If NEOC is unreachable, all entities become unavailable until the next successful poll; Home
+- NEOC measures every 10 minutes and publishes **daily means** once per day and the **hourly
+  means of the last three days** per station twice per day (around 08:00 and 15:00).
+- The integration polls **every hour**: one request for the daily dataset plus one per selected
+  station for its hourly page, all conditional, so unchanged files cost a *304 Not Modified*
+  answer only. At most 4 requests run in parallel.
+- If the hourly page of one station fails, that station keeps its previous hourly values; the
+  other stations are not affected.
+- If the daily dataset is unreachable, all entities become unavailable until the next successful poll; Home
   Assistant logs this once and logs again when the connection recovers.
 
 For near real-time 10-minute values and alarms use the official *Alertswiss* app and
@@ -163,31 +182,33 @@ For near real-time 10-minute values and alarms use the official *Alertswiss* app
 
 - Plot the dose rate of your nearest station in a history or statistics graph.
 - Compare stations across Switzerland on a dashboard.
-- Get notified if the dose rate is unusually high:
+- Get notified if the dose rate is unusually high (or enable *Above natural range*):
 
 ```yaml
 automation:
   - alias: "NADAM: dose rate above 300 nSv/h"
     triggers:
       - trigger: numeric_state
-        entity_id: sensor.koppigen_be_ambient_dose_rate
+        entity_id: sensor.koppigen_be_ambient_dose_rate_hourly_mean
         above: 300
     actions:
       - action: notify.mobile_app_phone
         data:
           title: "Radioactivity"
           message: >-
-            {{ state_attr('sensor.koppigen_be_ambient_dose_rate', 'friendly_name') }}:
-            {{ states('sensor.koppigen_be_ambient_dose_rate') }} nSv/h
-            ({{ state_attr('sensor.koppigen_be_ambient_dose_rate', 'measured_at') }})
+            {{ state_attr('sensor.koppigen_be_ambient_dose_rate_hourly_mean', 'friendly_name') }}:
+            {{ states('sensor.koppigen_be_ambient_dose_rate_hourly_mean') }} nSv/h
+            ({{ state_attr('sensor.koppigen_be_ambient_dose_rate_hourly_mean', 'measured_at') }})
 ```
 
 - Or enable the *Threshold exceeded* binary sensor and trigger on it turning `on`.
 
 ## Known limitations
 
-- Only daily means are available; the values lag behind reality by up to one day.
-- NEOC has no official API. The integration reads the dataset behind the public daily mean map;
+- Hourly means are published only twice per day, so the newest hourly value can be several
+  hours old; daily means lag by up to one day.
+- NEOC has no official API. The integration reads the files behind the public daily mean map and
+  the hourly record pages;
   if NEOC changes its website, the integration may need an update (you get an
   *invalid response* error).
 - Station coordinates are not published by NEOC; they come from a curated table in `nadamch`.
@@ -238,7 +259,7 @@ redacted. Attach it to [issues](https://github.com/vistalba/homeassistant-nadamc
 
 - From REST/scrape sensors: install this integration, select the same stations, update your
   dashboards and automations to the new entity IDs and then delete the old sensors.
-- Entity unique IDs (`<station_id>_dose_rate`) are stable across versions and renames, so the
+- Entity unique IDs (`<station_id>_dose_rate`, `<station_id>_dose_rate_hourly`, …) are stable across versions and renames, so the
   history is preserved when you rename entities.
 
 ## Development

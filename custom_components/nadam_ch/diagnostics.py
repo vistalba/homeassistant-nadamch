@@ -18,21 +18,34 @@ async def async_get_config_entry_diagnostics(
 ) -> dict[str, Any]:
     """Return diagnostics for a config entry."""
     coordinator = entry.runtime_data
-    dataset = coordinator.data
+    data = coordinator.data
     selected: dict[str, Any] = {}
     for station_id in coordinator.station_ids:
-        measurement = dataset.get(station_id) if dataset else None
-        selected[station_id] = (
-            None
+        measurement = data.measurement(station_id)
+        hourly = data.hourly_data(station_id)
+        latest = hourly.latest if hourly else None
+        selected[station_id] = {
+            "daily": None
             if measurement is None
             else {
                 "name": measurement.name,
                 "canton": measurement.canton,
+                "code": measurement.station.code,
                 "dose_rate_nsvh": measurement.dose_rate_nsvh,
                 "level": measurement.level,
                 "has_coordinates": measurement.station.has_coordinates,
-            }
-        )
+            },
+            "hourly": None
+            if hourly is None
+            else {
+                "values": len(hourly.values),
+                "first": hourly.values[0].timestamp.isoformat(),
+                "latest": latest.timestamp.isoformat() if latest else None,
+                "latest_dose_rate_nsvh": latest.dose_rate_nsvh if latest else None,
+                "natural_range_min": hourly.natural_range_min,
+                "natural_range_max": hourly.natural_range_max,
+            },
+        }
     return {
         "entry": {
             "title": entry.title,
@@ -52,10 +65,8 @@ async def async_get_config_entry_diagnostics(
             "dataset_urls": coordinator.client.urls,
         },
         "dataset": {
-            "measured_at": (
-                dataset.measured_at.isoformat() if dataset and dataset.measured_at else None
-            ),
-            "station_count": len(dataset.measurements) if dataset else 0,
+            "measured_at": data.daily.measured_at.isoformat() if data.daily.measured_at else None,
+            "station_count": len(data.daily.measurements),
             "selected_stations": selected,
         },
     }

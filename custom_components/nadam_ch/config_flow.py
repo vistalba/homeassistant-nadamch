@@ -159,7 +159,7 @@ class NadamOptionsFlow(OptionsFlowWithReload):
         errors: dict[str, str] = {}
         coordinator = getattr(entry, "runtime_data", None)
         if coordinator is not None and coordinator.data is not None:
-            stations = coordinator.data.stations
+            stations = coordinator.data.daily.stations
         else:
             stations, errors = await _async_fetch_stations(self.hass)
             if not stations:

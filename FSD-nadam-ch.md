@@ -3,9 +3,9 @@
 | Field | Value |
 |---|---|
 | Document ID | FSD-nadam-ch |
-| Version | 1.0 |
+| Version | 1.1 |
 | Status | Approved for implementation |
-| Date | 2026-12-05 |
+| Date | 2026-12-07 |
 | Product | NADAM Switzerland custom integration for Home Assistant (domain nadam_ch) and its asynchronous client library |
 
 ---
@@ -14,19 +14,19 @@
 
 ### 1.1 Purpose
 
-This document specifies the functional behaviour of the "NADAM Switzerland" custom integration for Home Assistant. The integration exposes the daily mean ambient gamma dose rate (in nanosievert per hour, nSv/h) published by the Swiss National Emergency Operations Centre (NEOC, German: Nationale Alarmzentrale, NAZ) for every station of the NADAM monitoring network. The audience is developers, testers (QA) and reviewers of the integration and of its client library.
+This document specifies the functional behaviour of the "NADAM Switzerland" custom integration for Home Assistant. The integration exposes the daily and hourly mean ambient gamma dose rate (in nanosievert per hour, nSv/h) published by the Swiss National Emergency Operations Centre (NEOC, German: Nationale Alarmzentrale, NAZ) for every station of the NADAM monitoring network. The audience is developers, testers (QA) and reviewers of the integration and of its client library.
 
 ### 1.2 Scope
 
 In scope:
 
-- An asynchronous, strictly typed client library that retrieves and interprets the public NEOC daily mean dataset and enriches each station with geographic coordinates.
+- An asynchronous, strictly typed client library that retrieves and interprets the public NEOC daily mean dataset and the hourly time series per station, and enriches each station with geographic coordinates and its NEOC station code.
 - A Home Assistant integration with UI-based setup, nearest-station suggestion, multi-station selection, options and reconfiguration flows, sensors, an optional threshold binary sensor, diagnostics, repair issues and translations in five languages.
 - Brand assets (icon and logo) for the integration.
 
 Out of scope (Won't for release 1.0):
 
-- Ten-minute raw values (only the published daily means are consumed).
+- Ten-minute raw values (only the published daily and hourly means are consumed).
 - Historical back-filling of past days.
 - Other radiation networks (for example MADUK, URAnet, RADAIR) and MeteoSwiss weather data.
 - Push notifications or automations shipped by the integration itself (users build these with standard Home Assistant automations).
@@ -39,6 +39,10 @@ Out of scope (Won't for release 1.0):
 | NEOC / NAZ | National Emergency Operations Centre (Nationale Alarmzentrale), part of the Federal Office for Civil Protection |
 | nSv/h | Nanosievert per hour, unit of ambient dose equivalent rate |
 | Daily mean | The 24-hour average dose rate per station that NEOC publishes once per day together with a report date |
+| Hourly mean | The one-hour average dose rate per station; NEOC publishes the last three days of hourly means per station twice a day (08:00 and 15:00 local time) together with precipitation and remarks |
+| Natural range | Lower and upper bound of the dose rate that NEOC considers natural for a station |
+| Station code | Three-letter NEOC code of a station (for example KOP for Koppigen BE) used for the hourly time series |
+| Conditional request | HTTP request that the server answers with "not modified" and no content if the file has not changed since the last request |
 | Station | One NADAM probe, identified by its published name, which ends with a two-letter canton code (for example "Koppigen BE") |
 | Canton | Swiss federal state, two-letter code; the Liechtenstein station Vaduz carries no canton code |
 | Report date | Calendar date that NEOC attaches to the published daily means |
@@ -58,6 +62,7 @@ Out of scope (Won't for release 1.0):
 | Document | Version | Location |
 |---|---|---|
 | NEOC daily mean values page | live | https://www.naz.ch/en/aktuell/tagesmittelwerte |
+| NEOC records (hourly time series) page | live | https://www.naz.ch/en/aktuell/zeitverlaeufe |
 | NEOC website (fallback host) | live | https://naz.ch |
 | HA Integration Quality Scale | current | https://contributors.home-assistant.io/core/quality-scale/ |
 | FSD skill specification | main | https://github.com/rahmat1929/skill-functional-specification-document |
@@ -87,7 +92,7 @@ flowchart LR
     User((HA user)) -->|configures via UI| HA[Home Assistant core]
     HA -->|loads| INT[NADAM Switzerland integration]
     INT -->|uses| CLI[Async NADAM client library]
-    CLI -->|HTTPS GET every 6 h| NEOC[(NEOC website www.naz.ch)]
+    CLI -->|HTTPS GET every hour, conditional| NEOC[(NEOC website www.naz.ch)]
     CLI -.->|fallback| NEOC2[(NEOC fallback host naz.ch)]
     INT -->|entities and devices| HA
     HA -->|dashboards, history, automations| User
@@ -98,9 +103,9 @@ flowchart LR
 - PF-1 Discover all currently published NADAM stations dynamically.
 - PF-2 Suggest the station closest to the HA home location.
 - PF-3 Let the user select one, several or all stations.
-- PF-4 Poll the daily mean dataset once every 6 hours for all selected stations together.
-- PF-5 Present one dose rate sensor per selected station, grouped under one device per station, with report date and canton metadata.
-- PF-6 Optionally signal when a station exceeds a dose rate threshold (default 1,000 nSv/h).
+- PF-4 Poll the daily mean dataset and the hourly time series of the selected stations once per hour with conditional requests.
+- PF-5 Present a daily mean and an hourly mean dose rate sensor per selected station, grouped under one device per station, with report date, canton and natural range metadata.
+- PF-6 Optionally signal when a station exceeds a dose rate threshold (default 1,000 nSv/h) or its natural range, and optionally show hourly precipitation.
 - PF-7 Allow stations to be added or removed after setup.
 - PF-8 Provide diagnostics, repair issues and full localisation (en, de, fr, it, rm).
 
@@ -123,7 +128,7 @@ flowchart LR
 ### 2.5 Constraints
 
 - C-1 NEOC offers no documented public API; the integration SHALL consume the publicly reachable dataset that backs the NEOC daily mean map and SHALL tolerate format drift gracefully.
-- C-2 NEOC publishes daily means once per day; polling faster than every 6 hours brings no benefit and SHALL NOT be done.
+- C-2 NEOC publishes daily means once per day and hourly means twice per day; the integration SHALL NOT poll more often than once per hour and SHALL use conditional requests so that unchanged files are not transferred again.
 - C-3 The dataset carries neither station identifiers nor coordinates; identifiers are derived from station names and coordinates come from a curated table maintained with the integration.
 - C-4 The integration SHALL NOT require credentials, an account or an API key.
 - C-5 Only the HA shared HTTP session may be used for network traffic.
@@ -132,7 +137,8 @@ flowchart LR
 
 - A-1 Station names are stable over time; a renamed station is treated as a new station.
 - A-2 The report date is published in day.month.year format.
-- A-3 Missing readings are published as a double dash or an empty value.
+- A-3 Missing readings are published as a single or double dash or an empty value.
+- A-5 The hourly time series is available per station under its NEOC station code; hourly timestamps are in UTC.
 - A-4 The HA home location (latitude/longitude) is configured; if it is not, no nearest-station suggestion is made.
 - D-1 Availability of the NEOC website.
 - D-2 HA core helpers: data update coordinator, selectors, device/entity/issue registries, diagnostics.
@@ -331,15 +337,16 @@ Acceptance Criteria:
 |---|---|
 | ID | FR-3.4.1 |
 | Title | Shared polling |
-| Description | The system SHALL fetch the dataset with exactly one HTTP request per poll (plus at most one fallback request) for all selected stations, every 6 hours. |
+| Description | The system SHALL poll once per hour: one request for the daily dataset for all stations plus one request per selected station for its hourly time series (each plus at most one fallback request), all as conditional requests. |
 | Priority | Must |
 | Source | Quality Scale rule appropriate-polling |
 | Dependencies | FR-3.1.2 |
 
 Acceptance Criteria:
 
-- GIVEN ten selected stations, WHEN a poll runs, THEN one request reaches NEOC.
-- GIVEN a successful poll, WHEN 6 hours elapse, THEN the next poll starts.
+- GIVEN ten selected stations, WHEN a poll runs, THEN eleven requests reach NEOC.
+- GIVEN unchanged files at NEOC, WHEN a poll runs, THEN NEOC answers every request with "not modified" and no content is transferred.
+- GIVEN a successful poll, WHEN 1 hour elapses, THEN the next poll starts.
 
 ##### FR-3.4.2: Missing readings
 
@@ -387,15 +394,38 @@ Acceptance Criteria:
 
 - GIVEN NEOC is unreachable at HA start, WHEN the entry is set up, THEN the entry state is "setup retry".
 
+##### FR-3.4.5: Hourly time series
+
+| Field | Value |
+|---|---|
+| ID | FR-3.4.5 |
+| Title | Hourly time series |
+| Description | For every selected station with a known station code the system SHALL retrieve the hourly means of the last three days including precipitation, remark and natural range. A failure for one station SHALL NOT affect other stations; the last successfully retrieved hourly data of that station SHALL be kept. |
+| Priority | Must |
+| Source | Stakeholder request (hourly values per station) |
+| Dependencies | FR-3.4.1, FR-3.1.1 |
+
+Acceptance Criteria:
+
+- GIVEN Koppigen BE is selected, WHEN the poll completes, THEN its hourly means of the last three days, the natural range 90 to 200 nSv/h and the precipitation per hour are available.
+- GIVEN the hourly page of Thun BE cannot be retrieved, WHEN the poll completes, THEN Koppigen BE still shows its new hourly value and Thun BE keeps its previous hourly value.
+- GIVEN a station without precipitation gauge, WHEN the poll completes, THEN its precipitation is reported as unknown.
+
+Business Rules:
+
+- BR-3.4.5a: The current hourly value SHALL be the most recent hour that has a dose rate.
+- BR-3.4.5b: Hourly timestamps SHALL be handled as UTC and denote the start of the hour.
+- BR-3.4.5c: The station code SHALL come from a curated table maintained with the client library; stations without a code have no hourly values.
+
 #### FR-3.5 Entities
 
-##### FR-3.5.1: Dose rate sensor
+##### FR-3.5.1: Daily mean dose rate sensor
 
 | Field | Value |
 |---|---|
 | ID | FR-3.5.1 |
-| Title | Dose rate sensor |
-| Description | For each selected station the system SHALL provide one measurement sensor in nSv/h with a radioactive icon, translated name, stable unique identifier and a device representing the station. |
+| Title | Daily mean dose rate sensor |
+| Description | For each selected station the system SHALL provide one daily mean measurement sensor in nSv/h with a radioactive icon, translated name, stable unique identifier and a device representing the station. |
 | Priority | Must |
 | Source | PF-5 |
 | Dependencies | FR-3.3.1 |
@@ -432,15 +462,16 @@ Acceptance Criteria:
 |---|---|
 | ID | FR-3.5.3 |
 | Title | Threshold binary sensor |
-| Description | The system COULD provide per station a safety binary sensor that is on when the dose rate exceeds the configured threshold (default 1,000 nSv/h, range 1 to 100,000). It SHALL be disabled by default. |
+| Description | The system COULD provide per station a safety binary sensor that is on when the current hourly mean (or, if none is available, the daily mean) exceeds the configured threshold (default 1,000 nSv/h, range 1 to 100,000). It SHALL be disabled by default and SHALL expose which value it used. |
 | Priority | Could |
 | Source | Stakeholder request |
 | Dependencies | FR-3.5.1, FR-3.3.4 |
 
 Acceptance Criteria:
 
-- GIVEN threshold 1,000 and a reading of 1,200, WHEN the poll completes, THEN the binary sensor is on.
-- GIVEN a missing reading, WHEN the poll completes, THEN the binary sensor is unavailable.
+- GIVEN threshold 1,000 and an hourly mean of 1,200, WHEN the poll completes, THEN the binary sensor is on with source hourly.
+- GIVEN no hourly value and a daily mean of 1,200, WHEN the poll completes, THEN the binary sensor is on with source daily.
+- GIVEN neither an hourly nor a daily value, WHEN the poll completes, THEN the binary sensor is unavailable.
 
 ##### FR-3.5.4: Station disappearance repair issue
 
@@ -456,6 +487,54 @@ Acceptance Criteria:
 Acceptance Criteria:
 
 - GIVEN Koppigen BE is selected, WHEN a poll no longer lists it, THEN a repair issue is shown and the sensor is unavailable.
+
+##### FR-3.5.5: Hourly mean dose rate sensor
+
+| Field | Value |
+|---|---|
+| ID | FR-3.5.5 |
+| Title | Hourly mean dose rate sensor |
+| Description | For each selected station the system SHALL provide a measurement sensor in nSv/h with the current hourly mean and the attributes hour (UTC), natural range minimum and maximum, station code and remark. |
+| Priority | Must |
+| Source | Stakeholder request |
+| Dependencies | FR-3.4.5, FR-3.5.1 |
+
+Acceptance Criteria:
+
+- GIVEN the latest hourly mean of Koppigen BE is 116 nSv/h at 14:00 UTC, WHEN the poll completes, THEN the sensor state is 116 and the hour attribute is 14:00 UTC.
+- GIVEN no hourly value has ever been retrieved for a station, WHEN the entry is loaded, THEN the hourly sensor is unavailable while the daily sensor shows its value.
+
+##### FR-3.5.6: Precipitation sensor
+
+| Field | Value |
+|---|---|
+| ID | FR-3.5.6 |
+| Title | Precipitation sensor |
+| Description | The system COULD provide per station a precipitation sensor in mm for the hour of the current hourly mean. It SHALL be disabled by default. |
+| Priority | Could |
+| Source | Data available in the NEOC hourly time series |
+| Dependencies | FR-3.4.5 |
+
+Acceptance Criteria:
+
+- GIVEN 0.5 mm precipitation in the latest hour, WHEN the sensor is enabled, THEN it shows 0.5 mm.
+- GIVEN a station without precipitation gauge, WHEN the sensor is enabled, THEN it is unavailable.
+
+##### FR-3.5.7: Above natural range binary sensor
+
+| Field | Value |
+|---|---|
+| ID | FR-3.5.7 |
+| Title | Above natural range binary sensor |
+| Description | The system COULD provide per station a problem binary sensor that is on when the current hourly mean is above the upper bound of the station's natural range. It SHALL be disabled by default. |
+| Priority | Could |
+| Source | Natural range published by NEOC |
+| Dependencies | FR-3.4.5 |
+
+Acceptance Criteria:
+
+- GIVEN a natural range up to 200 nSv/h and an hourly mean of 250 nSv/h, WHEN the poll completes, THEN the binary sensor is on.
+- GIVEN no natural range is published, WHEN the poll completes, THEN the binary sensor is unavailable.
 
 #### FR-3.6 Localisation & Diagnostics
 
@@ -481,7 +560,7 @@ Acceptance Criteria:
 |---|---|
 | ID | FR-3.6.2 |
 | Title | Diagnostics |
-| Description | The integration SHALL provide config entry diagnostics with the options, the last update status, the report date and the selected station readings, redacting the home location. |
+| Description | The integration SHALL provide config entry diagnostics with the options, the last update status, the report date, the selected station daily readings and a summary of their hourly data, redacting the home location. |
 | Priority | Must |
 | Source | Quality Scale rule diagnostics |
 | Dependencies | FR-3.4.1 |
@@ -581,17 +660,18 @@ Exception Flows:
 | Preconditions | Entry loaded |
 | Postconditions | Entity states reflect the latest daily means |
 | Priority | Must |
-| Related Requirements | FR-3.4.1, FR-3.4.2, FR-3.4.3, FR-3.5.4 |
+| Related Requirements | FR-3.4.1, FR-3.4.2, FR-3.4.3, FR-3.4.5, FR-3.5.4 |
 
 Main Flow:
 
-1. Six hours after the last poll the coordinator requests the dataset.
-2. The system interprets the dataset and updates all entities.
+1. One hour after the last poll the coordinator requests the daily dataset and the hourly time series of the selected stations.
+2. NEOC answers unchanged files with "not modified"; the system interprets changed files and updates all entities.
 
 Alternative Flows:
 
 - 2a. If a station value is a double dash, then only that station's entities become unavailable.
 - 2b. If a selected station is missing, then a repair issue is raised.
+- 2c. If the hourly time series of one station cannot be retrieved, then that station keeps its previous hourly values and all other entities are updated.
 
 Exception Flows:
 
@@ -605,7 +685,9 @@ flowchart TD
     D --> CFG[FR-3.3 Configuration]
     N --> CFG
     CFG --> ACQ[FR-3.4 Data acquisition]
-    ACQ --> ENT[FR-3.5 Entities]
+    ACQ --> HR[FR-3.4.5 Hourly time series]
+    HR --> ENT[FR-3.5 Entities]
+    ACQ --> ENT
     ACQ --> DIAG[FR-3.6.2 Diagnostics]
     ENT --> REP[FR-3.5.4 Repair issues]
     L10N[FR-3.6.1 Localisation] --> CFG
@@ -623,7 +705,7 @@ flowchart TD
 | S-1 Config flow "Select NADAM stations" | Initial station selection with nearest pre-selection | FR-3.2.1, FR-3.3.1 |
 | S-2 Options dialog | Change stations and threshold | FR-3.3.4, FR-3.5.3 |
 | S-3 Reconfigure dialog | Change stations | FR-3.3.5 |
-| S-4 Device page (per station) | Show dose rate sensor and threshold sensor | FR-3.5.1, FR-3.5.3 |
+| S-4 Device page (per station) | Show dose rate, precipitation and binary sensors | FR-3.5.1, FR-3.5.3, FR-3.5.5, FR-3.5.6, FR-3.5.7 |
 | S-5 Repairs dashboard entry | Inform about a vanished station | FR-3.5.4 |
 
 ### 4.2 Navigation Flow
@@ -645,7 +727,7 @@ flowchart LR
 - S-1: Title "Select NADAM stations". Description explains the pre-selection of the nearest station. One multi-select list field "Stations" whose entries read "Station name (distance km)", sorted by distance. Errors appear above the field.
 - S-2: Same list field with the current selection, plus a numeric box "Alert threshold (nSv/h)" with default 1,000.
 - S-3: Same list field with the current selection.
-- S-4: Device named after the station, manufacturer "NEOC / NAZ", model "NADAM probe", sensor "Ambient dose rate", disabled-by-default binary sensor "Threshold exceeded".
+- S-4: Device named after the station, manufacturer "NEOC / NAZ", model "NADAM probe", sensors "Ambient dose rate (daily mean)" and "Ambient dose rate (hourly mean)", and the disabled-by-default entities "Precipitation (last hour)", "Threshold exceeded" and "Above natural range".
 - S-5: Issue text naming the station and advising to deselect it if it does not return.
 
 ### 4.4 Accessibility Requirements
@@ -665,10 +747,11 @@ flowchart LR
 
 | ID | Requirement | Target |
 |---|---|---|
-| NFR-5.1.1 | Polling interval | Exactly 6 hours |
+| NFR-5.1.1 | Polling interval | Exactly 1 hour |
 | NFR-5.1.2 | HTTP timeout per request | 20 seconds total |
-| NFR-5.1.3 | Requests per poll | 1, at most 2 with fallback, regardless of station count |
-| NFR-5.1.4 | Parsing time for a 76-station dataset | Below 50 ms on a Raspberry Pi 4 |
+| NFR-5.1.3 | Requests per poll | 1 plus 1 per selected station (each at most 2 with fallback); 0 bytes of content for unchanged files |
+| NFR-5.1.4 | Parsing time for a 76-station dataset or one hourly page | Below 50 ms on a Raspberry Pi 4 |
+| NFR-5.1.6 | Concurrent requests to NEOC | At most 4 at a time |
 | NFR-5.1.5 | Blocking I/O in the event loop | Zero occurrences |
 
 ### 5.2 Security
@@ -685,7 +768,7 @@ flowchart LR
 | ID | Requirement | Target |
 |---|---|---|
 | NFR-5.3.1 | Crash safety | Zero unhandled exceptions escape to HA for network, HTTP or parse errors |
-| NFR-5.3.2 | Recovery | Entities available again within 1 poll cycle (at most 6 h) after NEOC is reachable, without user action |
+| NFR-5.3.2 | Recovery | Entities available again within 1 poll cycle (at most 1 h) after NEOC is reachable, without user action |
 | NFR-5.3.3 | Log volume on outage | Exactly 1 unavailability and 1 recovery message per outage |
 
 ### 5.4 Scalability
@@ -740,6 +823,7 @@ stateDiagram-v2
 | NET_002 | HTTP status 400 or higher on both hosts | "Cannot connect to the NEOC website" | Same as NET_001; status code logged at debug level | Error |
 | PARSE_001 | Response lacks the dataset or the dataset is malformed | "The NEOC data could not be interpreted" | Config flow: show error. Runtime: entities unavailable | Error |
 | PARSE_002 | Report date missing or not a valid date | None | Readings kept; measured-at attribute empty | Warning |
+| HOUR_001 | Hourly time series of one station unreachable or not interpretable | None | Previous hourly values of the station kept; hourly entities unavailable if none exist; logged at debug level | Warning |
 | DATA_001 | Reading is a double dash, empty or non-numeric | None (entity shows unavailable) | Only affected station entities unavailable | Warning |
 | DATA_002 | Selected station absent from dataset | Repair issue "Station no longer published" | Station entities unavailable, repair issue raised | Warning |
 | CFG_001 | No station selected | "Select at least one station" | Form re-shown | Warning |
@@ -751,6 +835,10 @@ stateDiagram-v2
 | Case | Expected behaviour |
 |---|---|
 | Value exactly equal to threshold | Binary sensor off (strictly greater triggers) |
+| Hourly value exactly equal to natural range maximum | Above natural range binary sensor off |
+| Latest hours published as a dash | The most recent hour with a value is used |
+| Station without precipitation gauge | Precipitation unknown, sensor unavailable |
+| Hourly page answered with not modified | Previously retrieved hourly data reused |
 | Value 0 nSv/h | Reported as 0, sensor available |
 | Station name with trailing space (Vaduz) | Trimmed; canton unknown |
 | Two stations mapping to the same identifier | Second one gets a numeric suffix |
@@ -763,12 +851,15 @@ stateDiagram-v2
 
 ```mermaid
 flowchart TD
-    A[Poll timer fires] --> B[Request primary host]
+    A[Poll timer fires - every hour] --> B[Request primary host]
     B -->|success| P[Interpret dataset]
     B -->|network or HTTP error| C[Request fallback host]
     C -->|success| P
     C -->|error| F[Mark poll failed NET_001 or NET_002]
-    P -->|valid| U[Update entities]
+    P -->|valid| H[Request hourly pages of selected stations]
+    H -->|per station success or not modified| U[Update entities]
+    H -->|per station failure HOUR_001| K[Keep previous hourly values]
+    K --> U
     P -->|invalid| G[Mark poll failed PARSE_001]
     U --> M{Selected station missing?}
     M -->|yes| R[Raise repair issue DATA_002]
@@ -794,6 +885,7 @@ flowchart TD
 | Version | Date | Author | Changes |
 |---|---|---|---|
 | 1.0 | 2026-12-05 | Integration maintainer | Initial approved specification |
+| 1.1 | 2026-12-07 | Integration maintainer | Hourly time series, hourly and precipitation sensors, natural range binary sensor, hourly polling with conditional requests |
 
 ---
 
@@ -806,16 +898,16 @@ flowchart TB
     subgraph HA[Home Assistant]
         CF[Config, options and reconfigure flows]
         INIT[Entry setup and unload]
-        CO[Data update coordinator - 6 h]
+        CO[Data update coordinator - 1 h]
         SE[Dose rate sensors]
-        BS[Threshold binary sensors]
+        BS[Threshold and natural range binary sensors]
         DG[Diagnostics]
         RI[Repair issues]
     end
     subgraph LIB[NADAM client library]
         CL[Client]
-        PA[Dataset interpreter]
-        GEO[Coordinates and distance]
+        PA[Daily and hourly interpreters]
+        GEO[Coordinates, station codes and distance]
     end
     CF --> CL
     INIT --> CO
@@ -851,8 +943,8 @@ sequenceDiagram
     participant P as Primary host
     participant F as Fallback host
     participant E as Entities
-    T->>CO: Interval elapsed (6 h)
-    CO->>C: Fetch dataset
+    T->>CO: Interval elapsed (1 h)
+    CO->>C: Fetch daily dataset
     C->>P: Request
     alt primary fails
         P-->>C: Error
@@ -862,5 +954,11 @@ sequenceDiagram
         P-->>C: Dataset
     end
     C-->>CO: Report date and readings
+    loop each selected station
+        CO->>C: Fetch hourly time series
+        C->>P: Conditional request
+        P-->>C: Hourly page or not modified
+        C-->>CO: Hourly means and natural range
+    end
     CO-->>E: Notify listeners
 ```
