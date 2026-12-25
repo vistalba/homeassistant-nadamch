@@ -248,7 +248,7 @@ async def test_threshold_binary_sensor(
 
 
 KOPPIGEN_HOURLY = "sensor.koppigen_be_ambient_dose_rate_hourly_mean"
-KOPPIGEN_PRECIPITATION = "sensor.koppigen_be_precipitation_last_hour"
+KOPPIGEN_PRECIPITATION = "sensor.koppigen_be_precipitation_hourly"
 KOPPIGEN_NATURAL = "binary_sensor.koppigen_be_above_natural_range"
 
 
@@ -325,7 +325,7 @@ async def test_station_without_precipitation_gauge(
         domain=DOMAIN, options={CONF_STATIONS: ["jungfraujoch_vs"], CONF_THRESHOLD: 1000}
     )
     await setup_entry(hass, entry)
-    entity_id = "sensor.jungfraujoch_vs_precipitation_last_hour"
+    entity_id = "sensor.jungfraujoch_vs_precipitation_hourly"
     await _enable(hass, entry, entity_registry, entity_id)
     state = hass.states.get(entity_id)
     assert state is not None

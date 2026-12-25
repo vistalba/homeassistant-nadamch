@@ -22,7 +22,7 @@ from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClien
 
 from custom_components.nadam_ch.const import CONF_STATIONS, CONF_THRESHOLD, DOMAIN
 
-from .conftest import UTZENSTORF, serve, setup_entry
+from .conftest import UTZENSTORF, load_fixture, serve, setup_entry
 
 DOSE = "nadam_ch:koppigen_be_dose_rate_hourly"
 RAIN = "nadam_ch:koppigen_be_precipitation_hourly"
@@ -115,7 +115,8 @@ async def test_backfill_all_published_hours(
         item["statistic_id"]: item
         for item in await get_instance(hass).async_add_executor_job(list_statistic_ids, hass)
     }
-    assert ids[DOSE]["name"] == "Koppigen BE ambient dose rate (hourly)"
+    assert ids[DOSE]["name"] == "Koppigen BE Ambient dose rate (hourly mean)"
+    assert ids[RAIN]["name"] == "Koppigen BE Precipitation (hourly)"
     assert ids[DOSE]["statistics_unit_of_measurement"] == "nSv/h"
     assert ids[RAIN]["statistics_unit_of_measurement"] == "mm"
     assert ids[RAIN]["has_sum"] is True
@@ -183,3 +184,32 @@ async def test_station_without_hourly_values(
     await setup_entry(hass, entry("koppigen_be"))
     assert await stats(hass, DOSE) == []
     assert await stats(hass, RAIN) == []
+
+
+async def test_statistic_names_follow_instance_language(
+    recorder_mock: Recorder, hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    hass.config.language = "de"
+    serve(aioclient_mock)
+    aioclient_mock.get(
+        "https://www.naz.ch/shared/DAY/dataset_de.js", text=load_fixture("dataset_valid.js")
+    )
+    aioclient_mock.get(
+        "https://www.naz.ch/shared/HOUR/KOP_de.html", text=load_fixture("hourly_KOP.html")
+    )
+    await setup_entry(hass, entry("koppigen_be"))
+    await async_wait_recording_done(hass)
+    ids = {
+        item["statistic_id"]: item
+        for item in await get_instance(hass).async_add_executor_job(list_statistic_ids, hass)
+    }
+    assert ids[DOSE]["name"] == "Koppigen BE Ortsdosisleistung (Stundenmittel)"
+    assert ids[RAIN]["name"] == "Koppigen BE Niederschlag (stündlich)"
+
+
+async def test_no_hourly_data_imports_nothing(
+    recorder_mock: Recorder, hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    serve(aioclient_mock, hourly={"KOP": ""})
+    await setup_entry(hass, entry("koppigen_be"))
+    assert await stats(hass, DOSE) == []

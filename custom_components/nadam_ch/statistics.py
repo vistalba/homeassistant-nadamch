@@ -23,6 +23,7 @@ from homeassistant.components.recorder.statistics import (
 )
 from homeassistant.const import UnitOfLength
 from homeassistant.helpers.recorder import get_instance
+from homeassistant.helpers.translation import async_get_translations
 from homeassistant.util import dt as dt_util
 from nadamch import StationHourlyData
 
@@ -50,13 +51,34 @@ class NadamStatisticsImporter:
         self.hass = hass
         self._last: dict[str, tuple[datetime, float] | None] = {}
 
+    async def _async_names(self) -> dict[str, str]:
+        """Return the translated entity names in the language of the instance."""
+        translations = await async_get_translations(
+            self.hass, self.hass.config.language, "entity", {DOMAIN}
+        )
+        prefix = f"component.{DOMAIN}.entity.sensor"
+        return {
+            kind: translations.get(f"{prefix}.{key}.name", fallback)
+            for kind, key, fallback in (
+                (STAT_DOSE_RATE, "dose_rate_hourly", "Ambient dose rate (hourly mean)"),
+                (STAT_PRECIPITATION, "precipitation", "Precipitation (hourly)"),
+            )
+        }
+
     async def async_import(self, data: NadamData) -> None:
         """Import all hours that are newer than the last imported hour."""
+        if not data.hourly:
+            return
+        names = await self._async_names()
         for station_id, hourly in data.hourly.items():
             measurement = data.measurement(station_id)
-            name = measurement.station.name if measurement else station_id
-            await self._async_import_dose_rate(station_id, name, hourly)
-            await self._async_import_precipitation(station_id, name, hourly)
+            station = measurement.station.name if measurement else station_id
+            await self._async_import_dose_rate(
+                station_id, f"{station} {names[STAT_DOSE_RATE]}", hourly
+            )
+            await self._async_import_precipitation(
+                station_id, f"{station} {names[STAT_PRECIPITATION]}", hourly
+            )
 
     async def _async_last(self, stat_id: str) -> tuple[datetime, float] | None:
         """Return start and sum of the last stored hour, cached after the first query."""
@@ -96,7 +118,7 @@ class NadamStatisticsImporter:
         metadata = StatisticMetaData(
             mean_type=StatisticMeanType.ARITHMETIC,
             has_sum=False,
-            name=f"{name} ambient dose rate (hourly)",
+            name=name,
             source=DOMAIN,
             statistic_id=stat_id,
             unit_class=None,
@@ -129,7 +151,7 @@ class NadamStatisticsImporter:
         metadata = StatisticMetaData(
             mean_type=StatisticMeanType.NONE,
             has_sum=True,
-            name=f"{name} precipitation (hourly)",
+            name=name,
             source=DOMAIN,
             statistic_id=stat_id,
             unit_class="distance",

@@ -125,7 +125,7 @@
         }
       },
       "precipitation": {
-        "name": "Precipitazioni (ultima ora)",
+        "name": "Precipitazioni (orarie)",
         "state_attributes": {
           "measured_at": {
             "name": "Ora (UTC)"

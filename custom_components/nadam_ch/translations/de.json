@@ -125,7 +125,7 @@
         }
       },
       "precipitation": {
-        "name": "Niederschlag (letzte Stunde)",
+        "name": "Niederschlag (stündlich)",
         "state_attributes": {
           "measured_at": {
             "name": "Stunde (UTC)"

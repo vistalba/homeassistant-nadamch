@@ -133,7 +133,7 @@ For every selected station a **device** named after the station (e.g. *Koppigen 
 |---|---|---|
 | Ambient dose rate (daily mean) | `sensor.koppigen_be_ambient_dose_rate_daily_mean` | Daily mean ambient gamma dose rate in **nSv/h**, state class *measurement*, icon `mdi:radioactive` |
 | Ambient dose rate (hourly mean) | `sensor.koppigen_be_ambient_dose_rate_hourly_mean` | Most recent hourly mean in **nSv/h** |
-| Precipitation (last hour) (disabled by default) | `sensor.koppigen_be_precipitation_last_hour` | Precipitation in **mm** of the hour of the hourly mean; unavailable for stations without rain gauge (e.g. Jungfraujoch) |
+| Precipitation (hourly) (disabled by default) | `sensor.koppigen_be_precipitation_hourly` | Precipitation in **mm** of the hour of the hourly mean; unavailable for stations without rain gauge (e.g. Jungfraujoch) |
 | Threshold exceeded (binary sensor, disabled by default) | `binary_sensor.koppigen_be_threshold_exceeded` | Device class *safety*; `on` when the hourly mean (fallback: daily mean) is above the alert threshold |
 | Above natural range (binary sensor, disabled by default) | `binary_sensor.koppigen_be_above_natural_range` | Device class *problem*; `on` when the hourly mean is above the station's natural range |
 
@@ -193,7 +193,7 @@ also imports **every published hour into Home Assistant's long-term statistics**
   Assistant offline) are filled as well; hours NEOC fills in late are corrected.
 - Show them with the **Statistics graph** card (period *hour*, stat type *mean*, or *change* for
   precipitation) or the **Statistic** card. Search for the station name, e.g.
-  *Koppigen BE ambient dose rate (hourly)*.
+  *Koppigen BE Ambient dose rate (hourly mean)* (the name follows the language of your instance).
 - The statistics are kept when a station is deselected or the integration is removed; delete
   them under *Developer tools → Statistics* if no longer needed.
 - Requires the `recorder` (part of `default_config`); without it nothing is imported.

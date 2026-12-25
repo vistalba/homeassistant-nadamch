@@ -173,11 +173,11 @@ T: dict[str, dict[str, str]] = {
         "rm": "Remartga",
     },
     "precipitation": {
-        "en": "Precipitation (last hour)",
-        "de": "Niederschlag (letzte Stunde)",
-        "fr": "Précipitations (dernière heure)",
-        "it": "Precipitazioni (ultima ora)",
-        "rm": "Precipitaziun (ultima ura)",
+        "en": "Precipitation (hourly)",
+        "de": "Niederschlag (stündlich)",
+        "fr": "Précipitations (horaires)",
+        "it": "Precipitazioni (orarie)",
+        "rm": "Precipitaziun (per ura)",
     },
     "above_natural_range": {
         "en": "Above natural range",

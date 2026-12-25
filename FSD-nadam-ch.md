@@ -66,7 +66,7 @@ Out of scope (Won't for release 1.0):
 | NEOC website (fallback host) | live | https://naz.ch |
 | HA Integration Quality Scale | current | https://contributors.home-assistant.io/core/quality-scale/ |
 | FSD skill specification | main | https://github.com/rahmat1929/skill-functional-specification-document |
-| HA integration development skill | main | https://github.com/tonylofgren/aurora-smart-home/tree/main/ha-integration-dev |
+| HA integration development skill (fork) | main | https://github.com/vistalba/aurora-smart-home/tree/main/ha-integration-dev |
 | Reference client library | master | https://github.com/vistalba/hamsclientfork |
 | Reference HA integration | master | https://github.com/vistalba/homeassistant-meteoswiss |
 | API and data model details | n/a | Not part of this FSD; documented in the source code and README of the repository |
@@ -439,7 +439,7 @@ Acceptance Criteria:
 
 Business Rules:
 
-- BR-3.4.6a: Statistics are identified per station and quantity and carry the station name; they are kept when a station is deselected.
+- BR-3.4.6a: Statistics are identified per station and quantity; their name consists of the station name and the quantity name in the language of the Home Assistant instance. They are kept when a station is deselected.
 - BR-3.4.6b: Hourly means that NEOC fills in late SHALL overwrite the earlier state of the same hour.
 
 #### FR-3.5 Entities
@@ -754,7 +754,7 @@ flowchart LR
 - S-1: Title "Select NADAM stations". Description explains the pre-selection of the nearest station. One multi-select list field "Stations" whose entries read "Station name (distance km)", sorted by distance. Errors appear above the field.
 - S-2: Same list field with the current selection, plus a numeric box "Alert threshold (nSv/h)" with default 1,000.
 - S-3: Same list field with the current selection.
-- S-4: Device named after the station, manufacturer "NEOC / NAZ", model "NADAM probe", sensors "Ambient dose rate (daily mean)" and "Ambient dose rate (hourly mean)", and the disabled-by-default entities "Precipitation (last hour)", "Threshold exceeded" and "Above natural range".
+- S-4: Device named after the station, manufacturer "NEOC / NAZ", model "NADAM probe", sensors "Ambient dose rate (daily mean)" and "Ambient dose rate (hourly mean)", and the disabled-by-default entities "Precipitation (hourly)", "Threshold exceeded" and "Above natural range".
 - S-5: Issue text naming the station and advising to deselect it if it does not return.
 
 ### 4.4 Accessibility Requirements
